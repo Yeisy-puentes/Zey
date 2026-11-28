@@ -32,6 +32,7 @@ export interface Producto {
   lote: string
   /** Mes de vencimiento en formato AAAA-MM, o vacío si no vence. */
   vence: string
+  proveedorId: number | null
 }
 
 /** Datos para crear (sin id) o editar (con id) un producto. */
@@ -47,6 +48,7 @@ export interface DatosProducto {
   stockMinimo: number
   lote: string
   vence: string
+  proveedorId: number | null
 }
 
 export interface Movimiento {
@@ -226,4 +228,71 @@ export interface ResumenPanel {
   agotados: number
   ventasHoy: { total: number; cantidad: number; porHora: number[] }
   movimientos: MovimientoReciente[]
+}
+
+// ── Etapa 3: compras e informes ──
+
+export interface Proveedor {
+  id: number
+  nombre: string
+  contacto: string
+  telefono: string
+  diasEntrega: number
+}
+
+export interface SugerenciaPedido {
+  productoId: number
+  nombre: string
+  existencias: number
+  stockMinimo: number
+  /** stock mínimo − existencias */
+  cantidad: number
+  costo: number
+}
+
+export type EstadoOrden = 'Pedida' | 'En camino' | 'Recibida'
+
+export interface OrdenCompra {
+  id: number
+  codigo: string
+  proveedorId: number
+  proveedor: string
+  telefono: string
+  estado: EstadoOrden
+  total: number
+  fecha: string
+  lineas: { productoId: number; nombre: string; cantidad: number; costo: number }[]
+}
+
+export type TipoInforme = 'ventas' | 'inventario' | 'masVendidos' | 'sinMovimiento' | 'vencimientos' | 'compras' | 'utilidad' | 'porUsuario'
+export type PeriodoInforme = 'hoy' | 'semana' | 'mes' | 'ano'
+
+export interface PuntoInforme {
+  etiqueta: string
+  valor: number
+  /** Valor del período anterior (si se puede comparar). */
+  anterior?: number
+  /** Columna que todavía no llega (por ejemplo, diciembre cuando estamos en noviembre). */
+  futuro?: boolean
+}
+
+export interface Informe {
+  tipo: TipoInforme
+  periodo: PeriodoInforme
+  titulo: string
+  rango: string
+  /** 'pesos' o 'unidades': cómo mostrar los valores. */
+  unidad: 'pesos' | 'unidades'
+  total: number
+  /** Texto de variación, por ejemplo "+12 % vs. período anterior". Vacío si no aplica. */
+  variacion: string
+  variacionPositiva: boolean
+  /** true si la serie es en el tiempo y se puede comparar con el período anterior. */
+  comparable: boolean
+  serie: PuntoInforme[]
+  /** Columna que se resalta: la del momento actual (en series de tiempo) o la mayor. */
+  destacado: number
+  categorias: { nombre: string; color: string; valor: number; porcentaje: number }[]
+  masVendidos: { nombre: string; cantidad: number }[]
+  frases: { marca: string; texto: string; color: string }[]
 }

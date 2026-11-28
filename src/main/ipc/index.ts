@@ -3,7 +3,8 @@
 import { BrowserWindow, dialog, ipcMain } from 'electron'
 import type Database from 'better-sqlite3'
 import type {
-  DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario, Esencia, Frasco, Promocion, Respuesta, Sesion
+  DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario, Esencia, Frasco, PeriodoInforme, Promocion,
+  Proveedor, Respuesta, Sesion, TipoInforme
 } from '@compartido/tipos'
 import type { Permiso } from '@compartido/permisos'
 import { obtenerBase } from '../db/conexion'
@@ -16,6 +17,10 @@ import * as auth from '../db/repositorios/autenticacion'
 import * as usuarios from '../db/repositorios/usuarios'
 import * as catalogo from '../db/repositorios/catalogo'
 import { resumenPanel } from '../db/repositorios/panel'
+import * as compras from '../db/repositorios/compras'
+import { calcularInforme } from '../db/repositorios/informes'
+import { informeAExcel, informeAPdf, mostrarEnCarpeta, ordenAPdf } from '../exportar'
+import { colorInforme } from '@compartido/informes'
 import { cobrarVenta } from '../db/repositorios/ventas'
 
 /** Contexto de cada llamada: base, empresa y usuario de la sesión. */
@@ -154,6 +159,37 @@ export function registrarCanales(): void {
   canal('usuarios:activo', 'ajustes', (c, id: number, activo: boolean) => usuarios.cambiarActivoUsuario(c.db, c.E, id, activo, c.U))
   canal('usuarios:clave', 'ajustes', (c, id: number, clave: string) => usuarios.cambiarClaveUsuario(c.db, c.E, id, clave))
   canal('sesion:actual', 'sesion', (c) => c.sesion)
+
+  // ── Compras y proveedores ──
+  canal('proveedores:listar', ['compras', 'editar_productos'], (c) => compras.listarProveedores(c.db, c.E))
+  canal('proveedores:guardar', 'compras', (c, p: Omit<Proveedor, 'id'> & { id?: number }) => compras.guardarProveedor(c.db, c.E, p))
+  canal('compras:sugerido', 'compras', (c, proveedorId: number | null) => compras.pedidoSugerido(c.db, c.E, proveedorId))
+  canal('compras:ordenes', 'compras', (c) => compras.listarOrdenes(c.db, c.E))
+  canal('compras:crearOrden', 'compras', (c, proveedorId: number, lineas: { productoId: number; cantidad: number }[]) => compras.crearOrden(c.db, c.E, proveedorId, lineas))
+  canal('compras:avanzar', 'compras', (c, id: number) => compras.avanzarOrden(c.db, c.E, c.U, id))
+  canalAsync('compras:pdf', 'compras', (c, v, id: number) => ordenAPdf(v, compras.obtenerOrden(c.db, c.E, id), empresa.obtenerDatosEmpresa(c.db, c.E)))
+
+  // ── Informes ──
+  canal('informes:calcular', 'informes', (c, tipo: TipoInforme, periodo: PeriodoInforme) => calcularInforme(c.db, c.E, tipo, periodo))
+  canalAsync('informes:pdf', 'informes', (c, v, tipo: TipoInforme, periodo: PeriodoInforme) =>
+    informeAPdf(v, calcularInforme(c.db, c.E, tipo, periodo), empresa.obtenerDatosEmpresa(c.db, c.E), colorInforme(tipo)))
+  canalAsync('informes:excel', 'informes', (c, v, tipo: TipoInforme, periodo: PeriodoInforme) =>
+    informeAExcel(v, calcularInforme(c.db, c.E, tipo, periodo), empresa.obtenerDatosEmpresa(c.db, c.E)))
+  canal('archivo:mostrar', ['informes', 'compras'], (_c, ruta: string) => mostrarEnCarpeta(ruta))
+}
+
+/** Canal asíncrono con sesión y permiso (para los que abren "Guardar como" o generan archivos). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function canalAsync<A extends any[], T>(nombre: string, acceso: Permiso | Permiso[], accion: (c: Ctx, v: BrowserWindow | null, ...args: A) => Promise<T>): void {
+  ipcMain.handle(nombre, async (e, ...args: A): Promise<Respuesta<T>> => {
+    try {
+      const c = contexto(obtenerBase(), acceso)
+      return { ok: true, datos: await accion(c, BrowserWindow.fromWebContents(e.sender), ...args) }
+    } catch (error) {
+      console.error(`[${nombre}]`, error)
+      return { ok: false, error: error instanceof Error ? error.message : String(error) }
+    }
+  })
 }
 
 /** Si cambian los permisos del propio rol, la sesión se actualiza al momento. */

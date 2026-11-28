@@ -1,3 +1,5 @@
+import { formatoPesos } from '@compartido/reglas/dinero'
+
 // Ayudas de presentación.
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
@@ -17,3 +19,7 @@ export function formatoFecha(f: string): string {
 
 /** Retraso en cascada para animaciones de entrada. */
 export const cascada = (i: number, paso: number): string => `${Math.min(i, 14) * paso}ms`
+
+/** Valor de un informe: en pesos o en unidades. */
+export const valorTexto = (n: number, unidad: 'pesos' | 'unidades'): string =>
+  unidad === 'pesos' ? formatoPesos(n) : `${Math.round(n).toLocaleString('es-CO')} und`

@@ -2,7 +2,8 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
   Categoria, ConfiguracionFragancias, DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario,
-  Esencia, EstadoInicio, Frasco, Movimiento, Producto, Promocion, Respuesta, ResultadoCobro, ResumenPanel, Rol, Sesion, Usuario
+  Esencia, EstadoInicio, Frasco, Informe, Movimiento, OrdenCompra, PeriodoInforme, Producto, Promocion, Proveedor, Respuesta, ResultadoCobro,
+  ResumenPanel, Rol, Sesion, SugerenciaPedido, TipoInforme, Usuario
 } from '../compartido/tipos'
 
 const pedir = <T>(canal: string, ...args: unknown[]): Promise<Respuesta<T>> => ipcRenderer.invoke(canal, ...args)
@@ -72,6 +73,27 @@ const api = {
     cambiarRol: (id: number, rolId: number) => pedir<void>('usuarios:rol', id, rolId),
     cambiarActivo: (id: number, activo: boolean) => pedir<void>('usuarios:activo', id, activo),
     cambiarClave: (id: number, clave: string) => pedir<void>('usuarios:clave', id, clave)
+  },
+  proveedores: {
+    listar: () => pedir<Proveedor[]>('proveedores:listar'),
+    guardar: (p: Omit<Proveedor, 'id'> & { id?: number }) => pedir<Proveedor>('proveedores:guardar', p)
+  },
+  compras: {
+    /** proveedorId null = productos sin proveedor asignado. */
+    sugerido: (proveedorId: number | null) => pedir<SugerenciaPedido[]>('compras:sugerido', proveedorId),
+    ordenes: () => pedir<OrdenCompra[]>('compras:ordenes'),
+    crearOrden: (proveedorId: number, lineas: { productoId: number; cantidad: number }[]) => pedir<OrdenCompra>('compras:crearOrden', proveedorId, lineas),
+    avanzar: (id: number) => pedir<OrdenCompra>('compras:avanzar', id),
+    /** Pide dónde guardar y devuelve la ruta (o null si se canceló). */
+    pdf: (id: number) => pedir<string | null>('compras:pdf', id)
+  },
+  informes: {
+    calcular: (tipo: TipoInforme, periodo: PeriodoInforme) => pedir<Informe>('informes:calcular', tipo, periodo),
+    pdf: (tipo: TipoInforme, periodo: PeriodoInforme) => pedir<string | null>('informes:pdf', tipo, periodo),
+    excel: (tipo: TipoInforme, periodo: PeriodoInforme) => pedir<string | null>('informes:excel', tipo, periodo)
+  },
+  archivos: {
+    mostrarEnCarpeta: (ruta: string) => pedir<void>('archivo:mostrar', ruta)
   }
 }
 

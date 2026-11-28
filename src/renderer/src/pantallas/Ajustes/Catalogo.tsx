@@ -58,7 +58,7 @@ export default function Catalogo(): JSX.Element {
     try {
       await pedir(zey.productos.guardar({
         nombre: np.nombre, categoriaId: np.categoriaId ? Number(np.categoriaId) : null, codigo: '', codigoBarras: '',
-        precio: leerEntero(np.precio), costo: 0, existencias: leerEntero(np.existencias), stockMinimo: 0, lote: '', vence: ''
+        precio: leerEntero(np.precio), costo: 0, existencias: leerEntero(np.existencias), stockMinimo: 0, lote: '', vence: '', proveedorId: null
       }))
       setAvisoProd({ ok: true, texto: `Se agregó ${np.nombre.trim()}. Completa código, costo y mínimo en Productos.` })
       setNp((x) => ({ ...x, nombre: '', precio: '', existencias: '' }))

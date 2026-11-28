@@ -4,9 +4,10 @@ import { app } from 'electron'
 import { join } from 'path'
 import migracion001 from './migraciones/001_inicial.sql?raw'
 import migracion002 from './migraciones/002_etapa2.sql?raw'
+import migracion003 from './migraciones/003_etapa3.sql?raw'
 import { cargarDatosDeEjemplo } from './datos-ejemplo'
 
-const MIGRACIONES = [migracion001, migracion002]
+const MIGRACIONES = [migracion001, migracion002, migracion003]
 
 let db: Database.Database | null = null
 

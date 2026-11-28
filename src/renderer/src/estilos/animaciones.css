@@ -3,3 +3,6 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Frases de análisis: se resaltan una por una al entrar (una sola vez). */
+@keyframes resaltar { 0%, 100% { background: rgba(var(--ov), .04); transform: scale(1) } 40% { background: rgba(var(--ov), .12); transform: scale(1.02) } }

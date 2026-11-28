@@ -1,6 +1,6 @@
 // Diálogo para crear o editar un producto.
 import { useEffect, useState, type FormEvent } from 'react'
-import type { Categoria, DatosProducto, Producto } from '@compartido/tipos'
+import type { Categoria, DatosProducto, Producto, Proveedor } from '@compartido/tipos'
 import { formatoMiles, leerEntero } from '@compartido/reglas/dinero'
 import { mensajeDe, pedir, zey } from '@/api'
 import Dialogo from '@/componentes/comunes/Dialogo'
@@ -13,7 +13,7 @@ interface Props {
   onGuardado: (p: Producto) => void
 }
 
-type Campos = Record<'nombre' | 'codigo' | 'codigoBarras' | 'precio' | 'costo' | 'existencias' | 'stockMinimo' | 'lote' | 'vence', string> & { categoriaId: string }
+type Campos = Record<'nombre' | 'codigo' | 'codigoBarras' | 'precio' | 'costo' | 'existencias' | 'stockMinimo' | 'lote' | 'vence', string> & { categoriaId: string; proveedorId: string }
 
 function camposDe(p: Producto | null, categorias: Categoria[]): Campos {
   return {
@@ -26,7 +26,8 @@ function camposDe(p: Producto | null, categorias: Categoria[]): Campos {
     existencias: p ? String(p.existencias) : '',
     stockMinimo: p ? String(p.stockMinimo) : '',
     lote: p?.lote ?? '',
-    vence: p?.vence ?? ''
+    vence: p?.vence ?? '',
+    proveedorId: p?.proveedorId ? String(p.proveedorId) : ''
   }
 }
 
@@ -34,10 +35,15 @@ export default function FormularioProducto({ abierto, producto, categorias, onCe
   const [c, setC] = useState<Campos>(() => camposDe(producto, categorias))
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
+  const [proveedores, setProveedores] = useState<Proveedor[]>([])
 
   useEffect(() => {
     if (abierto) { setC(camposDe(producto, categorias)); setError('') }
   }, [abierto, producto, categorias])
+
+  useEffect(() => {
+    if (abierto) pedir(zey.proveedores.listar()).then(setProveedores).catch(() => setProveedores([]))
+  }, [abierto])
 
   const poner = (k: keyof Campos) => (e: { target: { value: string } }) => setC((x) => ({ ...x, [k]: e.target.value }))
   const ponerDinero = (k: 'precio' | 'costo') => (e: { target: { value: string } }) => {
@@ -60,7 +66,8 @@ export default function FormularioProducto({ abierto, producto, categorias, onCe
       existencias: leerEntero(c.existencias),
       stockMinimo: leerEntero(c.stockMinimo),
       lote: c.lote,
-      vence: c.vence
+      vence: c.vence,
+      proveedorId: c.proveedorId ? Number(c.proveedorId) : null
     }
     setGuardando(true)
     try {
@@ -117,6 +124,12 @@ export default function FormularioProducto({ abierto, producto, categorias, onCe
           </label>
           <label className="etiqueta-campo">Vence (mes y año)
             <input className="campo" type="month" value={c.vence} onChange={poner('vence')} />
+          </label>
+          <label className="etiqueta-campo">Proveedor
+            <select className="campo" value={c.proveedorId} onChange={poner('proveedorId')}>
+              <option value="">Sin proveedor</option>
+              {proveedores.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
+            </select>
           </label>
         </div>
         {producto && (

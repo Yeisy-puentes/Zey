@@ -42,6 +42,14 @@ const PRODUCTOS: [string, string, string, string, number, number, number, number
   ['Kit lámpara aromática', 'Promociones y regalos', 'SET-0410', '7701234006410', 115000, 62000, 3, 10, 'G0110', '']
 ]
 
+// [nombre, contacto, días de entrega, categorías que surte]
+const PROVEEDORES: [string, string, number, string[]][] = [
+  ['Distribuidora de fragancias', 'Perfumes mujer y hombre', 3, ['Fragancias']],
+  ['Cuidado personal mayorista', 'Body mist, splash y cremas', 2, ['Splash y body mist', 'Cremas']],
+  ['Cosméticos al por mayor', 'Maquillaje', 5, ['Maquillaje']],
+  ['Hogar y aromas', 'Lámparas, aceites y empaques de regalo', 4, ['Lámparas', 'Aceites aromáticos', 'Promociones y regalos']]
+]
+
 // [nombre, familia, color, ml en bodega, capacidad, costo por ml]
 const ESENCIAS: [string, string, string, number, number, number][] = [
   ['Floral blanco', 'Mujer · floral', '#F15BB5', 820, 1000, 350],
@@ -94,13 +102,21 @@ export function cargarDatosDeEjemplo(db: Database.Database): void {
     const insCat = db.prepare('INSERT INTO categorias (empresa_id, nombre, color) VALUES (1, ?, ?)')
     for (const [nombre, color] of CATEGORIAS) catIds.set(nombre, insCat.run(nombre, color).lastInsertRowid)
 
+    // Proveedores de ejemplo y qué categorías surten
+    const provIds = new Map<string, number | bigint>()
+    const insProv = db.prepare('INSERT INTO proveedores (empresa_id, nombre, contacto, telefono, dias_entrega) VALUES (1, ?, ?, ?, ?)')
+    for (const [nombre, contacto, dias, cats] of PROVEEDORES) {
+      const id = insProv.run(nombre, contacto, '', dias).lastInsertRowid
+      for (const c of cats) provIds.set(c, id)
+    }
+
     const insProd = db.prepare(`INSERT INTO productos
-      (empresa_id, categoria_id, nombre, codigo, codigo_barras, precio, costo, existencias, stock_minimo, lote, vence)
-      VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      (empresa_id, categoria_id, nombre, codigo, codigo_barras, precio, costo, existencias, stock_minimo, lote, vence, proveedor_id)
+      VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     const insMov = db.prepare(`INSERT INTO movimientos_inventario (empresa_id, usuario_id, tipo, producto_id, cantidad, nota)
       VALUES (1, 1, 'entrada', ?, ?, 'Inventario inicial')`)
     for (const [nombre, cat, codigo, barras, precio, costo, existencias, minimo, lote, vence] of PRODUCTOS) {
-      const id = insProd.run(catIds.get(cat), nombre, codigo, barras, precio, costo, existencias, minimo, lote, vence).lastInsertRowid
+      const id = insProd.run(catIds.get(cat), nombre, codigo, barras, precio, costo, existencias, minimo, lote, vence, provIds.get(cat) ?? null).lastInsertRowid
       if (existencias > 0) insMov.run(id, existencias)
     }
 

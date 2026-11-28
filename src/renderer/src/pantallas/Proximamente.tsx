@@ -1,8 +1,5 @@
 // Secciones que llegan en etapas siguientes: se ven con el mismo estilo y dicen qué traerán.
 const INFO: Record<string, { titulo: string; etapa: number; color: string; incluye: string[] }> = {
-  panel: { titulo: 'Panel principal', etapa: 2, color: '#9B5DE5', incluye: ['Estantes de líquido por categoría', 'Ventas de hoy', 'Movimientos recientes'] },
-  compras: { titulo: 'Compras y proveedores', etapa: 3, color: '#FFB627', incluye: ['Tarjetas de proveedores', 'Pedido sugerido según el stock mínimo', 'Orden de compra en PDF'] },
-  informes: { titulo: 'Informes', etapa: 3, color: '#4CC9F0', incluye: ['Gráficas animadas por período', 'Ventas por categoría y más vendidos', 'Exportar a PDF y Excel'] },
   nomina: { titulo: 'Nómina', etapa: 5, color: '#2EE6A8', incluye: ['Salarios y comisiones por ventas', 'Registro de pagos', 'Exportar a Excel'] }
 }
 

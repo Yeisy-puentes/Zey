@@ -7,7 +7,7 @@ const SELECT_PRODUCTO = `
   SELECT p.id, p.categoria_id AS categoriaId, COALESCE(c.nombre, 'Sin categoría') AS categoria,
          COALESCE(c.color, '#C9C4E6') AS color, COALESCE(p.codigo, '') AS codigo,
          COALESCE(p.codigo_barras, '') AS codigoBarras, p.nombre, p.precio, p.costo, p.existencias,
-         p.stock_minimo AS stockMinimo, COALESCE(p.lote, '') AS lote, COALESCE(p.vence, '') AS vence
+         p.stock_minimo AS stockMinimo, COALESCE(p.lote, '') AS lote, COALESCE(p.vence, '') AS vence, p.proveedor_id AS proveedorId
   FROM productos p LEFT JOIN categorias c ON c.id = p.categoria_id`
 
 export function listarCategorias(db: Database.Database, empresaId: number): Categoria[] {
@@ -34,16 +34,19 @@ function validar(d: DatosProducto): void {
 
 export function guardarProducto(db: Database.Database, empresaId: number, usuarioId: number, d: DatosProducto): Producto {
   validar(d)
-  const valores = [d.categoriaId, d.nombre.trim(), d.codigo.trim(), d.codigoBarras.trim(), d.precio, d.costo, d.stockMinimo, d.lote.trim(), d.vence]
+  if (d.proveedorId && !db.prepare('SELECT 1 FROM proveedores WHERE id = ? AND empresa_id = ?').get(d.proveedorId, empresaId)) {
+    throw new Error('Ese proveedor no existe.')
+  }
+  const valores = [d.categoriaId, d.nombre.trim(), d.codigo.trim(), d.codigoBarras.trim(), d.precio, d.costo, d.stockMinimo, d.lote.trim(), d.vence, d.proveedorId ?? null]
   if (d.id) {
     // Al editar no se cambian las existencias: para eso están los movimientos (quedan en el historial).
     db.prepare(`UPDATE productos SET categoria_id = ?, nombre = ?, codigo = ?, codigo_barras = ?, precio = ?, costo = ?,
-      stock_minimo = ?, lote = ?, vence = ? WHERE id = ? AND empresa_id = ?`).run(...valores, d.id, empresaId)
+      stock_minimo = ?, lote = ?, vence = ?, proveedor_id = ? WHERE id = ? AND empresa_id = ?`).run(...valores, d.id, empresaId)
     return obtenerProducto(db, empresaId, d.id)
   }
   const id = db.transaction(() => {
-    const nuevo = Number(db.prepare(`INSERT INTO productos (categoria_id, nombre, codigo, codigo_barras, precio, costo, stock_minimo, lote, vence, existencias, empresa_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(...valores, d.existencias, empresaId).lastInsertRowid)
+    const nuevo = Number(db.prepare(`INSERT INTO productos (categoria_id, nombre, codigo, codigo_barras, precio, costo, stock_minimo, lote, vence, proveedor_id, existencias, empresa_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(...valores, d.existencias, empresaId).lastInsertRowid)
     if (d.existencias > 0) {
       db.prepare(`INSERT INTO movimientos_inventario (empresa_id, usuario_id, tipo, producto_id, cantidad, nota)
         VALUES (?, ?, 'entrada', ?, ?, 'Inventario inicial')`).run(empresaId, usuarioId, nuevo, d.existencias)
