@@ -1,7 +1,11 @@
 // Marco común de todas las pantallas: fondo con manchas, encabezado con logo, menú y usuario.
-import { NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet } from 'react-router-dom'
 import { SECCIONES, puedeVer } from '@compartido/permisos'
 import { useSesion } from '@/estado/sesion'
+import { useDrive } from '@/estado/drive'
+import { useActualizacion } from '@/pantallas/Ajustes/Version'
+import { cuandoCopia } from '@compartido/reglas/copias'
+import { deTextoSqlite } from '@compartido/reglas/periodos'
 import logoMarca from '@/assets/logo-zey-marca.png'
 import estilos from './Marco.module.css'
 
@@ -15,8 +19,32 @@ export function FondoAnimado(): JSX.Element {
   )
 }
 
+/** Estado real de las copias: sin conectar, subiendo, con error o al día. Lleva a Ajustes · Copias en Drive. */
+function IndicadorDrive(): JSX.Element {
+  const { puede } = useSesion()
+  const { estado } = useDrive()
+  const conectado = !!estado?.configurado && !!estado.correo
+  const titulo = !conectado ? 'Drive sin conectar'
+    : estado!.enCurso ? 'Subiendo copia a Drive…'
+      : estado!.ultimoError ? `La última copia falló: ${estado!.ultimoError}`
+        : estado!.ultima ? `Drive al día · última copia: ${cuandoCopia(deTextoSqlite(estado!.ultima), new Date()).toLowerCase()}` : 'Drive conectado · aún sin copias'
+  const clase = !conectado ? estilos.drive : estado!.ultimoError && !estado!.enCurso ? `${estilos.drive} ${estilos.driveError}` : `${estilos.drive} ${estilos.driveOk}`
+  const icono = (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+      style={{ animation: conectado && estado!.enCurso ? 'spin 1.2s linear infinite' : 'none' }}>
+      {conectado && estado!.enCurso
+        ? <><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" /></>
+        : <><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 10 4 4 0 0 1 18 18z" />{!conectado && <path d="M4 4l16 16" />}{conectado && !estado!.ultimoError && <path d="M9.5 14l2 2 3.5-4" />}</>}
+    </svg>
+  )
+  return puede('ajustes')
+    ? <Link to="/ajustes?seccion=4" className={clase} title={titulo} aria-label={titulo}>{icono}</Link>
+    : <div className={clase} role="img" title={titulo} aria-label={titulo}>{icono}</div>
+}
+
 export default function Marco(): JSX.Element {
-  const { sesion, salir } = useSesion()
+  const { sesion, salir, puede } = useSesion()
+  const actualizacion = useActualizacion()
   const permisos = sesion?.permisos ?? []
   // El menú solo muestra las secciones que el rol permite.
   const secciones = SECCIONES.filter((s) => puedeVer(s.ruta, permisos))
@@ -41,14 +69,12 @@ export default function Marco(): JSX.Element {
             ))}
           </nav>
           <div className={estilos.derecha}>
-            {/* Drive llega en la Etapa 4: por ahora el indicador está quieto y dice la verdad. */}
-            {/* Solo ícono para que el encabezado quepa en una línea; el texto va en la descripción. */}
-            <div className={estilos.drive} role="img" aria-label="Drive sin conectar" title="Drive sin conectar (llega en la Etapa 4)">
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 10 4 4 0 0 1 18 18z" />
-                <path d="M4 4l16 16" />
-              </svg>
-            </div>
+            {actualizacion && (actualizacion.estado === 'disponible' || actualizacion.estado === 'lista') && puede('ajustes') && (
+              <Link to="/ajustes?seccion=5" className={estilos.nuevaVersion}>
+                {actualizacion.estado === 'lista' ? 'Instalar versión nueva' : `Nueva versión ${actualizacion.nueva ?? ''}`}
+              </Link>
+            )}
+            <IndicadorDrive />
             <label>
               <span className="solo-lector">Empresa activa</span>
               <select className={estilos.empresa} value={sesion?.empresa.id ?? ''} onChange={() => {}}>

@@ -1,8 +1,11 @@
-// Configuración por empresa (tema, costo del alcohol, impresora, etc.).
+// Configuración por empresa (tema, costo del alcohol, impresora, copias en Drive, etc.).
 import type Database from 'better-sqlite3'
 
-/** Claves que la interfaz puede leer y cambiar. */
-export const CLAVES_PERMITIDAS = ['tema', 'costo_ml_alcohol', 'impresora'] as const
+/** Claves que la interfaz puede leer y cambiar. Los datos de la cuenta de Google no están aquí: solo los maneja el proceso principal. */
+export const CLAVES_PERMITIDAS = [
+  'tema', 'costo_ml_alcohol', 'impresora',
+  'drive_frecuencia', 'drive_contenido', 'drive_retencion', 'informe_lunes'
+] as const
 export type ClaveConfiguracion = (typeof CLAVES_PERMITIDAS)[number]
 
 export function leerConfiguracion(db: Database.Database, empresaId: number, clave: string): string | null {
@@ -12,6 +15,15 @@ export function leerConfiguracion(db: Database.Database, empresaId: number, clav
 
 export function guardarConfiguracion(db: Database.Database, empresaId: number, clave: string, valor: string): void {
   if (!(CLAVES_PERMITIDAS as readonly string[]).includes(clave)) throw new Error(`No se puede cambiar "${clave}".`)
+  guardarConfiguracionInterna(db, empresaId, clave, valor)
+}
+
+/** Solo para el proceso principal (por ejemplo, el token cifrado de Google). */
+export function guardarConfiguracionInterna(db: Database.Database, empresaId: number, clave: string, valor: string | null): void {
+  if (valor === null) {
+    db.prepare('DELETE FROM configuracion WHERE empresa_id = ? AND clave = ?').run(empresaId, clave)
+    return
+  }
   db.prepare(`INSERT INTO configuracion (empresa_id, clave, valor) VALUES (?, ?, ?)
     ON CONFLICT (empresa_id, clave) DO UPDATE SET valor = excluded.valor`).run(empresaId, clave, valor)
 }

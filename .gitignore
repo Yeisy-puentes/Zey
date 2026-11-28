@@ -3,3 +3,7 @@ out
 dist
 *.log
 .DS_Store
+# Datos de la app de Google: nunca al repositorio
+.env
+.env.local
+.env.*.local

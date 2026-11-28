@@ -1,0 +1,49 @@
+# Publica una versión nueva de Zey en GitHub Releases al subir una etiqueta, por ejemplo: git tag v0.4.0 && git push --tags
+# Arma el .dmg (Mac) y el .exe (Windows) en máquinas de GitHub; better-sqlite3 se compila en cada sistema.
+name: Publicar versión
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias (compila better-sqlite3 para Electron)
+        run: npm ci
+
+      - name: Pruebas
+        run: npm test
+
+      - name: Compilar
+        run: npm run build
+        env:
+          MAIN_VITE_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          MAIN_VITE_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+
+      - name: Armar instaladores y publicarlos
+        run: npx electron-builder --publish always --config.publish.owner=${{ github.repository_owner }} --config.publish.repo=${{ github.event.repository.name }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Firma en Mac (opcional): si no hay certificado, se arma sin firmar.
+          CSC_LINK: ${{ secrets.MAC_CERTIFICADO }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTIFICADO_CLAVE }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_CLAVE_APP }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_EQUIPO }}
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.MAC_CERTIFICADO != '' }}

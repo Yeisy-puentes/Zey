@@ -30,8 +30,16 @@
 .derecha { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .drive {
   width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 999px;
-  background: rgba(var(--ov), .07); color: var(--muted);
+  background: rgba(var(--ov), .07); color: var(--muted); text-decoration: none; transition: background .2s;
 }
+.drive:hover { opacity: 1; background: rgba(var(--ov), .14); }
+.driveOk { background: rgba(46, 230, 168, .14); color: var(--okt); }
+.driveError { background: rgba(255, 107, 107, .16); color: var(--badt); }
+.nuevaVersion {
+  height: 42px; padding: 0 14px; border-radius: 999px; background: #FFB627; color: #14112B; font-size: 13px; font-weight: 800;
+  display: flex; align-items: center; text-decoration: none;
+}
+.nuevaVersion:hover { opacity: .9; }
 .usuario {
   display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 4px 0 4px; border-radius: 999px;
   border: 1px solid rgba(var(--ov), .16); background: var(--card);

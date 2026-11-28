@@ -19,7 +19,10 @@ import * as catalogo from '../db/repositorios/catalogo'
 import { resumenPanel } from '../db/repositorios/panel'
 import * as compras from '../db/repositorios/compras'
 import { calcularInforme } from '../db/repositorios/informes'
-import { informeAExcel, informeAPdf, mostrarEnCarpeta, ordenAPdf } from '../exportar'
+import { informeAExcel, informeAPdf, informeExcelDatos, mostrarEnCarpeta, ordenAPdf, ordenPdfDatos } from '../exportar'
+import { conectarGoogle, desconectarGoogle } from '../drive/oauth'
+import { empresaDrive, estadoDrive, hacerCopia, iniciarCopiasAutomaticas, listarCopias, restaurarCopia, subirSuelto } from '../drive/copias'
+import { buscarActualizacion, descargarActualizacion, estadoActualizacion, instalarActualizacion } from '../actualizaciones'
 import { colorInforme } from '@compartido/informes'
 import { cobrarVenta } from '../db/repositorios/ventas'
 
@@ -176,6 +179,40 @@ export function registrarCanales(): void {
   canalAsync('informes:excel', 'informes', (c, v, tipo: TipoInforme, periodo: PeriodoInforme) =>
     informeAExcel(v, calcularInforme(c.db, c.E, tipo, periodo), empresa.obtenerDatosEmpresa(c.db, c.E)))
   canal('archivo:mostrar', ['informes', 'compras'], (_c, ruta: string) => mostrarEnCarpeta(ruta))
+
+  // ── Copias en Google Drive ──
+  canal('drive:estado', 'sesion', (c) => estadoDrive(c.db))
+  canal('drive:copias', 'ajustes', (c) => listarCopias(c.db))
+  canalAsync('drive:conectar', 'ajustes', async (c) => {
+    const correo = await conectarGoogle(c.db, empresaDrive(c.db))
+    iniciarCopiasAutomaticas()
+    return correo
+  })
+  canal('drive:desconectar', 'ajustes', (c) => desconectarGoogle(c.db, empresaDrive(c.db)))
+  canal('drive:opcion', 'ajustes', (c, clave: string, valor: string) => {
+    const permitidos: Record<string, string[]> = {
+      drive_frecuencia: ['hora', 'cierre', 'diaria'], drive_contenido: ['todo', 'base', 'informes'],
+      drive_retencion: ['30', '90', 'siempre'], informe_lunes: ['0', '1']
+    }
+    if (!permitidos[clave]?.includes(valor)) throw new Error('Esa opción no es válida.')
+    configuracion.guardarConfiguracion(c.db, empresaDrive(c.db), clave, valor)
+  })
+  canalAsync('drive:copiar', 'ajustes', () => hacerCopia('manual'))
+  canalAsync('drive:restaurar', 'ajustes', (_c, _v, id: number) => restaurarCopia(id))
+  canalAsync('drive:subirInforme', 'informes', async (c, _v, tipo: TipoInforme, periodo: PeriodoInforme) => {
+    const inf = calcularInforme(c.db, c.E, tipo, periodo)
+    await subirSuelto(`Informe ${inf.titulo} ${inf.rango}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', await informeExcelDatos(inf, empresa.obtenerDatosEmpresa(c.db, c.E)))
+  })
+  canalAsync('drive:subirOrden', 'compras', async (c, _v, id: number) => {
+    const o = compras.obtenerOrden(c.db, c.E, id)
+    await subirSuelto(`Orden de compra ${o.codigo} ${o.proveedor}.pdf`, 'application/pdf', await ordenPdfDatos(o, empresa.obtenerDatosEmpresa(c.db, c.E)))
+  })
+
+  // ── Actualizaciones ──
+  canal('actualizacion:estado', 'sesion', () => estadoActualizacion())
+  canal('actualizacion:buscar', 'sesion', () => buscarActualizacion())
+  canal('actualizacion:descargar', 'sesion', () => descargarActualizacion())
+  canal('actualizacion:instalar', 'sesion', () => instalarActualizacion())
 }
 
 /** Canal asíncrono con sesión y permiso (para los que abren "Guardar como" o generan archivos). */

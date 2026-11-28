@@ -1,5 +1,7 @@
+# Zey · instaladores (.dmg para Mac y .exe para Windows) y actualizaciones desde GitHub Releases.
 appId: co.zey.app
 productName: Zey
+copyright: Zey
 directories:
   buildResources: recursos
   output: dist
@@ -8,13 +10,36 @@ files:
   - package.json
 asarUnpack:
   - node_modules/better-sqlite3/**
+artifactName: Zey-${version}-${os}-${arch}.${ext}
+
 mac:
-  target: dmg
   category: public.app-category.business
   icon: recursos/icono.png
+  # zip es necesario para que las actualizaciones automáticas funcionen en Mac.
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+dmg:
+  title: Zey ${version}
+
 win:
-  target: nsis
   icon: recursos/icono.png
+  target:
+    - target: nsis
+      arch: [x64]
 nsis:
   oneClick: false
+  perMachine: false
   allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Zey
+
+# Dónde se publican las versiones. El flujo de GitHub Actions pone el dueño y el repositorio reales;
+# para publicar desde tu equipo, cambia "owner" por tu usuario de GitHub.
+publish:
+  provider: github
+  owner: CAMBIAR-USUARIO-DE-GITHUB
+  repo: zey
+  releaseType: release

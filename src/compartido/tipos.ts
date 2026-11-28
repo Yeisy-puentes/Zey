@@ -296,3 +296,42 @@ export interface Informe {
   masVendidos: { nombre: string; cantidad: number }[]
   frases: { marca: string; texto: string; color: string }[]
 }
+
+// ── Etapa 4: copias en Drive y actualizaciones ──
+
+export interface EstadoDrive {
+  /** false si esta copia de Zey no trae los datos de la app de Google. */
+  configurado: boolean
+  /** Correo de la cuenta conectada, o null. */
+  correo: string | null
+  carpeta: string
+  frecuencia: 'hora' | 'cierre' | 'diaria'
+  contenido: 'todo' | 'base' | 'informes'
+  retencion: '30' | '90' | 'siempre'
+  informeLunes: boolean
+  /** Fecha (texto de SQLite, UTC) de la última copia. */
+  ultima: string | null
+  enCurso: boolean
+  ultimoError: string | null
+}
+
+export interface CopiaDrive {
+  id: number
+  nombre: string
+  tipo: 'base' | 'informe'
+  tamano: number
+  fecha: string
+}
+
+export interface ProgresoCopia {
+  porcentaje: number
+  texto: string
+}
+
+export interface EstadoActualizacion {
+  version: string
+  estado: 'desactivado' | 'buscando' | 'al-dia' | 'disponible' | 'descargando' | 'lista' | 'error'
+  nueva?: string
+  porcentaje?: number
+  mensaje?: string
+}

@@ -3,10 +3,17 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type {
   Categoria, ConfiguracionFragancias, DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario,
   Esencia, EstadoInicio, Frasco, Informe, Movimiento, OrdenCompra, PeriodoInforme, Producto, Promocion, Proveedor, Respuesta, ResultadoCobro,
-  ResumenPanel, Rol, Sesion, SugerenciaPedido, TipoInforme, Usuario
+  ResumenPanel, Rol, Sesion, SugerenciaPedido, TipoInforme, Usuario, EstadoDrive, CopiaDrive, ProgresoCopia, EstadoActualizacion
 } from '../compartido/tipos'
 
 const pedir = <T>(canal: string, ...args: unknown[]): Promise<Respuesta<T>> => ipcRenderer.invoke(canal, ...args)
+
+/** Escucha un aviso del proceso principal; devuelve cómo dejar de escuchar. */
+function escuchar<T>(canal: string, f: (datos: T) => void): () => void {
+  const oyente = (_e: unknown, datos: T): void => f(datos)
+  ipcRenderer.on(canal, oyente)
+  return () => { ipcRenderer.removeListener(canal, oyente) }
+}
 
 const api = {
   inicio: {
@@ -94,6 +101,28 @@ const api = {
   },
   archivos: {
     mostrarEnCarpeta: (ruta: string) => pedir<void>('archivo:mostrar', ruta)
+  },
+  drive: {
+    estado: () => pedir<EstadoDrive>('drive:estado'),
+    copias: () => pedir<CopiaDrive[]>('drive:copias'),
+    conectar: () => pedir<string>('drive:conectar'),
+    desconectar: () => pedir<void>('drive:desconectar'),
+    opcion: (clave: 'drive_frecuencia' | 'drive_contenido' | 'drive_retencion' | 'informe_lunes', valor: string) => pedir<void>('drive:opcion', clave, valor),
+    copiar: () => pedir<CopiaDrive[]>('drive:copiar'),
+    restaurar: (id: number) => pedir<void>('drive:restaurar', id),
+    subirInforme: (tipo: TipoInforme, periodo: PeriodoInforme) => pedir<void>('drive:subirInforme', tipo, periodo),
+    subirOrden: (id: number) => pedir<void>('drive:subirOrden', id),
+    /** Avisos de progreso de la copia; devuelve la función para dejar de escuchar. */
+    alProgreso: (f: (p: ProgresoCopia) => void) => escuchar('drive:progreso', f),
+    /** Aviso cuando cambia el estado (empieza o termina una copia). */
+    alCambiar: (f: () => void) => escuchar('drive:estado', f)
+  },
+  actualizacion: {
+    estado: () => pedir<EstadoActualizacion>('actualizacion:estado'),
+    buscar: () => pedir<void>('actualizacion:buscar'),
+    descargar: () => pedir<void>('actualizacion:descargar'),
+    instalar: () => pedir<void>('actualizacion:instalar'),
+    alCambiar: (f: (e: EstadoActualizacion) => void) => escuchar('actualizacion:estado', f)
   }
 }
 

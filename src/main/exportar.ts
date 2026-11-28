@@ -31,16 +31,20 @@ async function pedirRuta(ventana: BrowserWindow | null, nombre: string, ext: 'pd
   return r.canceled || !r.filePath ? null : r.filePath
 }
 
-async function htmlAPdf(html: string, ruta: string): Promise<void> {
+/** Imprime el HTML a PDF en una ventana oculta y devuelve los bytes. */
+async function htmlAPdfDatos(html: string): Promise<Buffer> {
   const oculta = new BrowserWindow({ show: false, webPreferences: { javascript: false, sandbox: true } })
   try {
     await oculta.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
-    const pdf = await oculta.webContents.printToPDF({ pageSize: 'Letter', printBackground: true, margins: { marginType: 'default' } })
-    writeFileSync(ruta, pdf)
-    guardados.add(ruta)
+    return await oculta.webContents.printToPDF({ pageSize: 'Letter', printBackground: true, margins: { marginType: 'default' } })
   } finally {
     oculta.destroy()
   }
+}
+
+async function htmlAPdf(html: string, ruta: string): Promise<void> {
+  writeFileSync(ruta, await htmlAPdfDatos(html))
+  guardados.add(ruta)
 }
 
 const ESTILO = `
@@ -99,11 +103,8 @@ export async function informeAPdf(ventana: BrowserWindow | null, inf: Informe, e
   return ruta
 }
 
-export async function informeAExcel(ventana: BrowserWindow | null, inf: Informe, empresa: DatosEmpresa): Promise<string | null> {
-  const ruta = await pedirRuta(ventana, `Informe ${inf.titulo} ${inf.rango}`, 'xlsx')
-  if (!ruta) return null
-  const libro = new ExcelJS.Workbook()
-  libro.creator = 'Zey'
+/** Agrega al libro las hojas de un informe (detalle, por categoría y más vendidos). */
+export function agregarHojasInforme(libro: ExcelJS.Workbook, inf: Informe, empresa: DatosEmpresa, conExtras = true): void {
   const formato = inf.unidad === 'pesos' ? '"$" #,##0' : '#,##0'
 
   const hoja = libro.addWorksheet(inf.titulo.slice(0, 31))
@@ -121,7 +122,7 @@ export async function informeAExcel(ventana: BrowserWindow | null, inf: Informe,
   hoja.getColumn(2).numFmt = formato
   hoja.getColumn(3).numFmt = formato
 
-  if (inf.categorias.length) {
+  if (conExtras && inf.categorias.length) {
     const h2 = libro.addWorksheet('Por categoría')
     h2.addRow(['Categoría', 'Ventas', 'Participación']).font = { bold: true }
     for (const c of inf.categorias) h2.addRow([c.nombre, c.valor, c.porcentaje / 100])
@@ -130,21 +131,43 @@ export async function informeAExcel(ventana: BrowserWindow | null, inf: Informe,
     h2.getColumn(2).numFmt = '"$" #,##0'
     h2.getColumn(3).numFmt = '0%'
   }
-  if (inf.masVendidos.length) {
+  if (conExtras && inf.masVendidos.length) {
     const h3 = libro.addWorksheet('Más vendidos')
     h3.addRow(['Producto', 'Unidades']).font = { bold: true }
     for (const m of inf.masVendidos) h3.addRow([m.nombre, m.cantidad])
     h3.getColumn(1).width = 36
   }
+}
 
-  await libro.xlsx.writeFile(ruta)
+export function libroInforme(inf: Informe, empresa: DatosEmpresa): ExcelJS.Workbook {
+  const libro = new ExcelJS.Workbook()
+  libro.creator = 'Zey'
+  agregarHojasInforme(libro, inf, empresa)
+  return libro
+}
+
+export async function informeAExcel(ventana: BrowserWindow | null, inf: Informe, empresa: DatosEmpresa): Promise<string | null> {
+  const ruta = await pedirRuta(ventana, `Informe ${inf.titulo} ${inf.rango}`, 'xlsx')
+  if (!ruta) return null
+  await libroInforme(inf, empresa).xlsx.writeFile(ruta)
   guardados.add(ruta)
   return ruta
 }
 
-export async function ordenAPdf(ventana: BrowserWindow | null, o: OrdenCompra, empresa: DatosEmpresa): Promise<string | null> {
-  const ruta = await pedirRuta(ventana, `Orden de compra ${o.codigo} ${o.proveedor}`, 'pdf')
-  if (!ruta) return null
+/** Excel del informe en memoria (para subirlo a Drive). */
+export async function informeExcelDatos(inf: Informe, empresa: DatosEmpresa): Promise<Buffer> {
+  return Buffer.from(await libroInforme(inf, empresa).xlsx.writeBuffer())
+}
+
+/** Resumen para las copias: ventas del mes e inventario valorizado en un solo libro. */
+export async function resumenExcelDatos(informes: Informe[], empresa: DatosEmpresa): Promise<Buffer> {
+  const libro = new ExcelJS.Workbook()
+  libro.creator = 'Zey'
+  for (const inf of informes) agregarHojasInforme(libro, inf, empresa, false)
+  return Buffer.from(await libro.xlsx.writeBuffer())
+}
+
+function htmlOrden(o: OrdenCompra, empresa: DatosEmpresa): string {
   const filas = o.lineas.map((l) => `<tr><td>${escapar(l.nombre)}</td><td class="num">${l.cantidad}</td><td class="num">${formatoPesos(l.costo)}</td><td class="num">${formatoPesos(l.cantidad * l.costo)}</td></tr>`).join('')
   const fecha = new Date(o.fecha.replace(' ', 'T') + 'Z').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><style>${ESTILO}</style></head><body>
@@ -155,6 +178,15 @@ export async function ordenAPdf(ventana: BrowserWindow | null, o: OrdenCompra, e
       <tbody>${filas}</tbody><tfoot><tr class="total"><td colspan="3">Total</td><td class="num">${formatoPesos(o.total)}</td></tr></tfoot></table>
     <div class="pie">Generada con Zey</div>
   </body></html>`
-  await htmlAPdf(html, ruta)
+  return html
+}
+
+export async function ordenAPdf(ventana: BrowserWindow | null, o: OrdenCompra, empresa: DatosEmpresa): Promise<string | null> {
+  const ruta = await pedirRuta(ventana, `Orden de compra ${o.codigo} ${o.proveedor}`, 'pdf')
+  if (!ruta) return null
+  await htmlAPdf(htmlOrden(o, empresa), ruta)
   return ruta
 }
+
+/** PDF de la orden en memoria (para subirlo a Drive). */
+export const ordenPdfDatos = (o: OrdenCompra, empresa: DatosEmpresa): Promise<Buffer> => htmlAPdfDatos(htmlOrden(o, empresa))

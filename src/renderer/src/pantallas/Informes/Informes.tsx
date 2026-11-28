@@ -6,6 +6,8 @@ import { INFORMES, PERIODOS, colorInforme } from '@compartido/informes'
 import { mensajeDe, pedir, zey } from '@/api'
 import { desacelerar, useProgreso } from '@/estado/animacion'
 import { cascada, valorTexto } from '@/utilidades'
+import { useSesion } from '@/estado/sesion'
+import { useDrive } from '@/estado/drive'
 import GraficaPrincipal from './GraficaPrincipal'
 import AnilloCategorias from './AnilloCategorias'
 
@@ -14,7 +16,10 @@ export default function Informes(): JSX.Element {
   const [tipo, setTipo] = useState<TipoInforme>('ventas')
   const [inf, setInf] = useState<Informe | null>(null)
   const [error, setError] = useState('')
-  const [exportando, setExportando] = useState<'' | 'pdf' | 'excel'>('')
+  const [exportando, setExportando] = useState<'' | 'pdf' | 'excel' | 'drive'>('')
+  const { puede } = useSesion()
+  const drive = useDrive()
+  const driveListo = !!drive.estado?.configurado && !!drive.estado.correo
   const [guardado, setGuardado] = useState<{ ok: boolean; texto: string; ruta?: string } | null>(null)
 
   const cargar = useCallback(async () => {
@@ -36,6 +41,19 @@ export default function Informes(): JSX.Element {
     try {
       const ruta = await pedir(formato === 'pdf' ? zey.informes.pdf(tipo, periodo) : zey.informes.excel(tipo, periodo))
       if (ruta) setGuardado({ ok: true, texto: `Guardado: ${ruta.split(/[\\/]/).pop()}`, ruta })
+    } catch (e) {
+      setGuardado({ ok: false, texto: mensajeDe(e) })
+    } finally {
+      setExportando('')
+    }
+  }
+
+  const subirADrive = async (): Promise<void> => {
+    setExportando('drive')
+    setGuardado(null)
+    try {
+      await pedir(zey.drive.subirInforme(tipo, periodo))
+      setGuardado({ ok: true, texto: 'En Drive' })
     } catch (e) {
       setGuardado({ ok: false, texto: mensajeDe(e) })
     } finally {
@@ -141,11 +159,17 @@ export default function Informes(): JSX.Element {
                   style={{ height: 48, borderRadius: 14, border: 0, background: '#14112B', color: '#FFFFFF', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}>{exportando === 'pdf' ? '…' : 'PDF'}</button>
                 <button type="button" onClick={() => exportar('excel')} disabled={!!exportando}
                   style={{ height: 48, borderRadius: 14, border: 0, background: '#14112B', color: '#FFFFFF', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}>{exportando === 'excel' ? '…' : 'Excel'}</button>
-                <button type="button" disabled title="Las copias en Drive llegan en la Etapa 4"
-                  style={{ height: 48, borderRadius: 14, border: '1px solid rgba(20,17,43,.25)', background: 'transparent', color: '#14112B', fontWeight: 800, fontSize: 14, opacity: 0.55 }}>Drive</button>
+                <button type="button" onClick={subirADrive} disabled={!driveListo || !!exportando}
+                  title={driveListo ? 'Subir este informe a la carpeta de la empresa en Drive' : 'Conecta Google Drive en Ajustes · Copias en Drive'}
+                  style={{ height: 48, borderRadius: 14, border: 0, background: 'var(--card2)', color: 'var(--text)', fontWeight: 800, fontSize: 14, cursor: 'pointer', opacity: driveListo ? 1 : 0.55 }}>
+                  {exportando === 'drive' ? 'Subiendo…' : guardado?.texto === 'En Drive' ? 'En Drive' : 'Drive'}
+                </button>
               </div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 700, opacity: 0.6 }}>
-                <input type="checkbox" disabled style={{ width: 20, height: 20, accentColor: '#14112B' }} />Enviar a Drive cada lunes (Etapa 4)
+              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 700, opacity: driveListo && puede('ajustes') ? 1 : 0.6, cursor: 'pointer' }}>
+                <input type="checkbox" checked={!!drive.estado?.informeLunes} disabled={!driveListo || !puede('ajustes')}
+                  onChange={async () => { await pedir(zey.drive.opcion('informe_lunes', drive.estado?.informeLunes ? '0' : '1')); await drive.recargar() }}
+                  style={{ width: 20, height: 20, accentColor: '#14112B' }} />
+                Enviar a Drive automáticamente cada lunes
               </label>
               {guardado && (
                 <div role={guardado.ok ? 'status' : 'alert'} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 13, fontWeight: 800 }}>

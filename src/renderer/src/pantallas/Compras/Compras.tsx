@@ -6,6 +6,7 @@ import { formatoPesos } from '@compartido/reglas/dinero'
 import { avanceOrden, costoOrden, enlaceWhatsApp } from '@compartido/reglas/compras'
 import { mensajeDe, pedir, zey } from '@/api'
 import { cascada } from '@/utilidades'
+import { useDrive } from '@/estado/drive'
 import DialogoProveedor from './DialogoProveedor'
 
 const COLORES = ['#F15BB5', '#FFB627', '#9B5DE5', '#2EE6A8', '#4CC9F0', '#FF6B6B']
@@ -25,6 +26,8 @@ export default function Compras(): JSX.Element {
   const [creada, setCreada] = useState<OrdenCompra | null>(null)
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null)
   const [dialogo, setDialogo] = useState<{ abierto: boolean; proveedor: Proveedor | null }>({ abierto: false, proveedor: null })
+  const drive = useDrive()
+  const driveListo = !!drive.estado?.configurado && !!drive.estado.correo
 
   const cargar = useCallback(async () => {
     const [p, o, sin] = await Promise.all([pedir(zey.proveedores.listar()), pedir(zey.compras.ordenes()), pedir(zey.compras.sugerido(null))])
@@ -70,6 +73,13 @@ export default function Compras(): JSX.Element {
       await cargar()
       setQuitados(new Set())
       if (eleccion !== undefined) setSugerido(await pedir(zey.compras.sugerido(eleccion)))
+    } catch (e) { setAviso({ ok: false, texto: mensajeDe(e) }) }
+  }
+
+  const subirOrden = async (o: OrdenCompra): Promise<void> => {
+    try {
+      await pedir(zey.drive.subirOrden(o.id))
+      setAviso({ ok: true, texto: `${o.codigo} quedó guardada en Drive.` })
     } catch (e) { setAviso({ ok: false, texto: mensajeDe(e) }) }
   }
 
@@ -180,7 +190,12 @@ export default function Compras(): JSX.Element {
                   ? <a href={whatsapp(creada)!} target="_blank" rel="noreferrer" style={{ flex: 1, height: 46, borderRadius: 12, background: '#2EE6A8', color: '#14112B', fontWeight: 800, fontSize: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 10px', textDecoration: 'none' }}>Enviar por WhatsApp</a>
                   : <button type="button" disabled title="Agrega el teléfono del proveedor para enviarle la orden" style={{ flex: 1, height: 46, borderRadius: 12, border: '2px solid rgba(var(--ov),.16)', background: 'transparent', color: 'var(--text)', fontWeight: 800, fontSize: 14, opacity: 0.55 }}>WhatsApp (sin teléfono)</button>}
               </div>
-              <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>WhatsApp se abre con el mensaje listo; tú decides si lo envías. Guardar en Drive llega en la Etapa 4.</p>
+              <button type="button" onClick={() => subirOrden(creada)} disabled={!driveListo}
+                title={driveListo ? 'Guardar el PDF de la orden en la carpeta de la empresa en Drive' : 'Conecta Google Drive en Ajustes · Copias en Drive'}
+                style={{ height: 42, borderRadius: 12, border: '2px solid rgba(var(--ov),.16)', background: 'transparent', color: 'var(--text)', fontWeight: 800, fontSize: 13, cursor: 'pointer', opacity: driveListo ? 1 : 0.55 }}>
+                Guardar en Drive
+              </button>
+              <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>WhatsApp se abre con el mensaje listo; tú decides si lo envías.</p>
             </section>
           )}
           <section className="tarjeta" style={{ padding: 20 }}>

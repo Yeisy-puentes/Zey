@@ -1,9 +1,12 @@
-// Ajustes: Apariencia (5 temas), Catálogo, Roles y usuarios, Empresa. Copias en Drive llega en la Etapa 4.
-import { useState } from 'react'
+// Ajustes: Apariencia (5 temas), Catálogo, Roles y usuarios, Empresa, Copias en Drive y Versión.
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { TEMAS, useTema } from '@/estado/tema'
 import Catalogo from './Catalogo'
 import RolesUsuarios from './RolesUsuarios'
 import Empresa from './Empresa'
+import CopiasDrive from './CopiasDrive'
+import Version from './Version'
 
 // [nombre, color, etapa en la que llega (null = ya está)]
 const SECCIONES: [string, string, number | null][] = [
@@ -11,12 +14,20 @@ const SECCIONES: [string, string, number | null][] = [
   ['Catálogo', '#F15BB5', null],
   ['Roles y usuarios', '#4CC9F0', null],
   ['Empresa', '#FFB627', null],
-  ['Copias en Drive', '#2EE6A8', 4]
+  ['Copias en Drive', '#2EE6A8', null],
+  ['Versión y actualizaciones', '#FF6B6B', null]
 ]
 
 export default function Ajustes(): JSX.Element {
   const { tema, cambiarTema } = useTema()
-  const [seccion, setSeccion] = useState(0)
+  // Se puede abrir una sección directo, por ejemplo desde el aviso de versión nueva (#/ajustes?seccion=5).
+  const busqueda = useLocation().search
+  const desdeEnlace = (): number => {
+    const n = Number(new URLSearchParams(busqueda).get('seccion') ?? 0)
+    return Number.isInteger(n) && n >= 0 && n < SECCIONES.length ? n : 0
+  }
+  const [seccion, setSeccion] = useState(desdeEnlace)
+  useEffect(() => { if (busqueda) setSeccion(desdeEnlace()) }, [busqueda]) // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState('')
 
   return (
@@ -80,12 +91,8 @@ export default function Ajustes(): JSX.Element {
           ) : seccion === 1 ? <Catalogo />
             : seccion === 2 ? <RolesUsuarios />
             : seccion === 3 ? <Empresa />
-            : (
-              <section className="tarjeta aparece" style={{ padding: 22 }}>
-                <h2 className="grotesca" style={{ margin: 0, fontSize: 24 }}>Copias en Drive</h2>
-                <p style={{ margin: 0, color: 'var(--muted)', fontSize: 15 }}>Las copias en Google Drive llegan en la Etapa 4. Mientras tanto, todo se guarda en este computador.</p>
-              </section>
-            )}
+            : seccion === 4 ? <CopiasDrive />
+            : <Version />}
         </div>
       </div>
     </main>

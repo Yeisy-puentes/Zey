@@ -3,6 +3,8 @@ import { app, BrowserWindow, shell } from 'electron'
 import { join } from 'path'
 import { registrarCanales } from './ipc'
 import { cerrarBase } from './db/conexion'
+import { copiaAlCerrar, iniciarCopiasAutomaticas } from './drive/copias'
+import { iniciarActualizaciones } from './actualizaciones'
 import icono from '../../recursos/icono.png?asset'
 
 // Para pruebas: ZEY_DATOS=/ruta/temporal usa otra carpeta de datos (y otra base) sin tocar la real.
@@ -42,17 +44,38 @@ function crearVentana(): void {
   }
 }
 
-app.whenReady().then(() => {
-  if (process.platform === 'darwin') app.dock?.setIcon(icono)
-  registrarCanales()
-  crearVentana()
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) crearVentana()
+// Una sola Zey abierta a la vez (dos copias escribiendo la misma base podrían chocar).
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    const v = BrowserWindow.getAllWindows()[0]
+    if (v) { if (v.isMinimized()) v.restore(); v.focus() }
   })
-})
+
+  app.whenReady().then(() => {
+    if (process.platform === 'darwin') app.dock?.setIcon(icono)
+    registrarCanales()
+    crearVentana()
+    iniciarCopiasAutomaticas()
+    iniciarActualizaciones()
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) crearVentana()
+    })
+  })
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
+})
+
+// Si la copia es "Al cerrar Zey", se hace antes de salir (máximo 30 s).
+let copiaDeCierreHecha = false
+app.on('before-quit', (e) => {
+  if (copiaDeCierreHecha) return
+  e.preventDefault()
+  copiaDeCierreHecha = true
+  copiaAlCerrar().finally(() => app.quit())
 })
 
 app.on('will-quit', () => cerrarBase())
