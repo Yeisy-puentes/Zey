@@ -36,10 +36,9 @@ nsis:
   createDesktopShortcut: true
   shortcutName: Zey
 
-# Dónde se publican las versiones. El flujo de GitHub Actions pone el dueño y el repositorio reales;
-# para publicar desde tu equipo, cambia "owner" por tu usuario de GitHub.
+# Dónde se publican las versiones (y dónde Zey instalada busca las actualizaciones).
 publish:
   provider: github
-  owner: CAMBIAR-USUARIO-DE-GITHUB
-  repo: zey
+  owner: Yeisy-puentes
+  repo: Zey
   releaseType: release

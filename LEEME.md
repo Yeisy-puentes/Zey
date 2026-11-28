@@ -59,10 +59,9 @@ Los instaladores se arman en GitHub (Mac y Windows) y se publican en **GitHub Re
 
 ### Una sola vez
 
-1. Crea un repositorio en GitHub llamado `zey` y sube el proyecto.
+1. El repositorio es <https://github.com/Yeisy-puentes/Zey> (ya está en `electron-builder.yml`).
 2. En el repositorio, *Settings → Secrets and variables → Actions → New repository secret*, agrega:
    - `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (los mismos de `.env.local`).
-3. Si vas a publicar desde tu equipo (no hace falta con GitHub Actions), cambia `owner` en `electron-builder.yml` por tu usuario de GitHub.
 
 ### Cada versión nueva
 
