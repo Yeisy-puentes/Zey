@@ -4,6 +4,7 @@ import type { Categoria, Movimiento, Producto } from '@compartido/tipos'
 import { formatoPesos } from '@compartido/reglas/dinero'
 import { COLOR_ESTADO, anchoBarra, estadoStock, filtroDeEstado, type FiltroEstado } from '@compartido/reglas/stock'
 import { mensajeDe, pedir, zey } from '@/api'
+import { useSesion } from '@/estado/sesion'
 import { cascada, formatoVence } from '@/utilidades'
 import BarraStock from '@/componentes/comunes/BarraStock'
 import { IconoFrasco } from '@/componentes/comunes/Frascos'
@@ -19,6 +20,8 @@ const FILTROS: [FiltroEstado, string][] = [
 ]
 
 export default function Productos(): JSX.Element {
+  // Sin permiso de editar, la pantalla es solo de consulta.
+  const puedeEditar = useSesion().puede('editar_productos')
   const [productos, setProductos] = useState<Producto[]>([])
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [cargando, setCargando] = useState(true)
@@ -87,14 +90,16 @@ export default function Productos(): JSX.Element {
             {cargando ? 'Cargando…' : `${productos.length} referencias · ${necesitanAtencion} necesitan atención`}
           </p>
         </div>
-        <div className={estilos.acciones}>
-          <button type="button" className="boton boton-borde" disabled title="Disponible en una próxima etapa">
-            Importar desde Excel
-          </button>
-          <button type="button" className="boton boton-menta" onClick={() => setFormulario({ abierto: true, producto: null })}>
-            + Nuevo producto
-          </button>
-        </div>
+        {puedeEditar && (
+          <div className={estilos.acciones}>
+            <button type="button" className="boton boton-borde" disabled title="Disponible en una próxima etapa">
+              Importar desde Excel
+            </button>
+            <button type="button" className="boton boton-menta" onClick={() => setFormulario({ abierto: true, producto: null })}>
+              + Nuevo producto
+            </button>
+          </div>
+        )}
       </div>
 
       <div className={estilos.filtros}>
@@ -158,6 +163,7 @@ export default function Productos(): JSX.Element {
             key={elegido.id}
             producto={elegido}
             movimientos={movimientos}
+            puedeEditar={puedeEditar}
             onEditar={() => setFormulario({ abierto: true, producto: elegido })}
             onMovimiento={alMover}
           />

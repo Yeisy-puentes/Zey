@@ -1,47 +1,162 @@
 // Canales IPC: la interfaz pide datos al proceso principal, que es el único que toca SQLite.
-import { ipcMain } from 'electron'
-import type { DatosCobro, DatosMovimiento, DatosProducto, Esencia, Frasco, Respuesta } from '@compartido/tipos'
-import { EMPRESA_ACTUAL as E, USUARIO_ACTUAL as U, obtenerBase } from '../db/conexion'
+// Cada canal revisa aquí la sesión y el permiso; ocultar un botón en la pantalla no basta.
+import { BrowserWindow, dialog, ipcMain } from 'electron'
+import type Database from 'better-sqlite3'
+import type {
+  DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario, Esencia, Frasco, Promocion, Respuesta, Sesion
+} from '@compartido/tipos'
+import type { Permiso } from '@compartido/permisos'
+import { obtenerBase } from '../db/conexion'
+import { exigirSesion, fijarSesion } from '../sesion'
 import * as productos from '../db/repositorios/productos'
 import * as fragancias from '../db/repositorios/fragancias'
 import * as configuracion from '../db/repositorios/configuracion'
+import * as empresa from '../db/repositorios/empresa'
+import * as auth from '../db/repositorios/autenticacion'
+import * as usuarios from '../db/repositorios/usuarios'
+import * as catalogo from '../db/repositorios/catalogo'
+import { resumenPanel } from '../db/repositorios/panel'
 import { cobrarVenta } from '../db/repositorios/ventas'
 
-function canal<A extends any[], T>(nombre: string, accion: (...args: A) => T): void {
-  ipcMain.handle(nombre, (_evento, ...args: A): Respuesta<T> => {
-    try {
-      return { ok: true, datos: accion(...args) }
-    } catch (error) {
-      console.error(`[${nombre}]`, error)
-      const mensaje = error instanceof Error ? error.message : String(error)
-      // Los errores de restricciones de SQLite se traducen a algo entendible.
-      const legible = /CHECK constraint/.test(mensaje)
-        ? 'No hay existencias suficientes o hay un valor no permitido.'
-        : mensaje
-      return { ok: false, error: legible }
-    }
-  })
+/** Contexto de cada llamada: base, empresa y usuario de la sesión. */
+interface Ctx { db: Database.Database; E: number; U: number; sesion: Sesion }
+
+type Acceso = 'publico' | 'sesion' | Permiso | Permiso[]
+
+function responder<T>(nombre: string, accion: () => T): Respuesta<T> {
+  try {
+    return { ok: true, datos: accion() }
+  } catch (error) {
+    console.error(`[${nombre}]`, error)
+    const mensaje = error instanceof Error ? error.message : String(error)
+    // Los errores de restricciones de SQLite se traducen a algo entendible.
+    const legible = /CHECK constraint/.test(mensaje)
+      ? 'No hay existencias suficientes o hay un valor no permitido.'
+      : /UNIQUE constraint/.test(mensaje) ? 'Ese dato ya existe.' : mensaje
+    return { ok: false, error: legible }
+  }
+}
+
+function contexto(db: Database.Database, acceso: Exclude<Acceso, 'publico'>): Ctx {
+  const sesion = exigirSesion()
+  if (acceso !== 'sesion') {
+    const pedidos = Array.isArray(acceso) ? acceso : [acceso]
+    if (!pedidos.some((p) => sesion.permisos.includes(p))) throw new Error('Tu rol no tiene permiso para hacer esto.')
+  }
+  return { db, E: sesion.empresa.id, U: sesion.usuario.id, sesion }
 }
 
 export function registrarCanales(): void {
   const db = obtenerBase()
 
-  canal('empresa:actual', () => configuracion.obtenerEmpresa(db, E))
-  canal('configuracion:leer', (clave: string) => configuracion.leerConfiguracion(db, E, clave))
-  canal('configuracion:guardar', (clave: string, valor: string) => configuracion.guardarConfiguracion(db, E, clave, valor))
+  /** Canal con sesión y permiso. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const canal = <A extends any[], T>(nombre: string, acceso: Exclude<Acceso, 'publico'>, accion: (c: Ctx, ...args: A) => T): void => {
+    ipcMain.handle(nombre, (_e, ...args: A) => responder(nombre, () => accion(contexto(db, acceso), ...args)))
+  }
+  /** Canal disponible antes de iniciar sesión. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const publico = <A extends any[], T>(nombre: string, accion: (...args: A) => T): void => {
+    ipcMain.handle(nombre, (_e, ...args: A) => responder(nombre, () => accion(...args)))
+  }
 
-  canal('categorias:listar', () => productos.listarCategorias(db, E))
-  canal('productos:listar', () => productos.listarProductos(db, E))
-  canal('productos:guardar', (d: DatosProducto) => productos.guardarProducto(db, E, U, d))
-  canal('productos:movimientos', (id: number) => productos.listarMovimientos(db, E, id))
-  canal('productos:movimiento', (d: DatosMovimiento) => productos.registrarMovimiento(db, E, U, d))
+  // ── Inicio de sesión y primer uso ──
+  publico('inicio:estado', () => auth.estadoInicio(db))
+  publico('sesion:entrar', (empresaId: number, usuario: string, clave: string) => {
+    const s = auth.iniciarSesion(db, empresaId, usuario, clave)
+    fijarSesion(s)
+    return s
+  })
+  publico('sesion:salir', () => { fijarSesion(null) })
+  publico('asistente:completar', (d: DatosAsistente) => {
+    const s = auth.completarAsistente(db, d)
+    fijarSesion(s)
+    return s
+  })
+  publico('asistente:categorias', () => {
+    if (!auth.necesitaAsistente(db)) throw new Error('Zey ya está configurada.')
+    const primera = (db.prepare('SELECT id FROM empresas ORDER BY id LIMIT 1').get() as { id: number }).id
+    return { empresa: empresa.obtenerDatosEmpresa(db, primera), categorias: productos.listarCategorias(db, primera) }
+  })
 
-  canal('fragancias:obtener', () => fragancias.obtenerFragancias(db, E))
-  canal('fragancias:guardarEsencia', (d: Omit<Esencia, 'id'> & { id?: number }) => fragancias.guardarEsencia(db, E, d))
-  canal('fragancias:guardarFrasco', (d: Omit<Frasco, 'id'> & { id?: number }) => fragancias.guardarFrasco(db, E, d))
-  canal('fragancias:guardarPrecio', (t: number, p: number, precio: number) => fragancias.guardarPrecio(db, E, t, p, precio))
-  canal('fragancias:agregarPorcentaje', (valor: number, nombre: string, precios: { tamanoId: number; precio: number }[]) => fragancias.agregarPorcentaje(db, E, valor, nombre, precios))
-  canal('fragancias:agregarTamano', (ml: number, precios: { porcentajeId: number; precio: number }[]) => fragancias.agregarTamano(db, E, ml, precios))
+  // El logo se puede elegir en el asistente (antes de que exista un usuario) o en Ajustes.
+  ipcMain.handle('empresa:elegirLogo', async (e) => {
+    let empresaId: number
+    try {
+      empresaId = auth.necesitaAsistente(db)
+        ? (db.prepare('SELECT id FROM empresas ORDER BY id LIMIT 1').get() as { id: number }).id
+        : contexto(db, 'ajustes').E
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) }
+    }
+    const ventana = BrowserWindow.fromWebContents(e.sender)
+    const opciones = { title: 'Elige el logo de la empresa', properties: ['openFile' as const], filters: [{ name: 'Imágenes', extensions: ['png', 'jpg', 'jpeg'] }] }
+    const r = ventana ? await dialog.showOpenDialog(ventana, opciones) : await dialog.showOpenDialog(opciones)
+    if (r.canceled || !r.filePaths[0]) return { ok: true, datos: null }
+    return responder('empresa:elegirLogo', () => empresa.guardarLogo(db, empresaId, r.filePaths[0]))
+  })
 
-  canal('ventas:cobrar', (d: DatosCobro) => cobrarVenta(db, E, U, d))
+  // ── Empresa y configuración ──
+  canal('empresa:datos', 'sesion', (c) => empresa.obtenerDatosEmpresa(c.db, c.E))
+  canal('empresa:guardar', 'ajustes', (c, d: Omit<DatosEmpresa, 'id' | 'logo'>) => {
+    empresa.guardarDatosEmpresa(c.db, c.E, d)
+    // El nombre nuevo se ve de inmediato en el encabezado.
+    fijarSesion({ ...c.sesion, empresa: { ...c.sesion.empresa, nombre: d.nombre.trim() } })
+  })
+  canal('configuracion:leer', 'sesion', (c, clave: string) => configuracion.leerConfiguracion(c.db, c.E, clave))
+  canal('configuracion:guardar', 'ajustes', (c, clave: string, valor: string) => configuracion.guardarConfiguracion(c.db, c.E, clave, valor))
+
+  // ── Panel ──
+  canal('panel:resumen', 'sesion', (c) => resumenPanel(c.db, c.E))
+
+  // ── Catálogo ──
+  canal('categorias:listar', 'sesion', (c) => productos.listarCategorias(c.db, c.E))
+  canal('categorias:crear', 'ajustes', (c, nombre: string) => catalogo.crearCategoria(c.db, c.E, nombre))
+  canal('categorias:borrar', 'ajustes', (c, id: number) => catalogo.borrarCategoria(c.db, c.E, id))
+  canal('promociones:listar', 'sesion', (c) => catalogo.listarPromociones(c.db, c.E))
+  canal('promociones:crear', 'ajustes', (c, p: Omit<Promocion, 'id'>) => catalogo.crearPromocion(c.db, c.E, p))
+  canal('promociones:quitar', 'ajustes', (c, id: number) => catalogo.quitarPromocion(c.db, c.E, id))
+
+  canal('productos:listar', ['ver_productos', 'vender', 'ajustes'], (c) => productos.listarProductos(c.db, c.E))
+  canal('productos:guardar', ['editar_productos', 'ajustes'], (c, d: DatosProducto) => productos.guardarProducto(c.db, c.E, c.U, d))
+  canal('productos:movimientos', ['ver_productos', 'editar_productos'], (c, id: number) => productos.listarMovimientos(c.db, c.E, id))
+  canal('productos:movimiento', 'editar_productos', (c, d: DatosMovimiento) => productos.registrarMovimiento(c.db, c.E, c.U, d))
+
+  // ── Fragancias ──
+  canal('fragancias:obtener', ['preparar_fragancias', 'editar_productos', 'vender'], (c) => fragancias.obtenerFragancias(c.db, c.E))
+  canal('fragancias:guardarEsencia', 'editar_productos', (c, d: Omit<Esencia, 'id'> & { id?: number }) => fragancias.guardarEsencia(c.db, c.E, d))
+  canal('fragancias:guardarFrasco', 'editar_productos', (c, d: Omit<Frasco, 'id'> & { id?: number }) => fragancias.guardarFrasco(c.db, c.E, d))
+  canal('fragancias:guardarPrecio', 'editar_productos', (c, t: number, p: number, precio: number) => fragancias.guardarPrecio(c.db, c.E, t, p, precio))
+  canal('fragancias:agregarPorcentaje', 'editar_productos', (c, valor: number, nombre: string, precios: { tamanoId: number; precio: number }[]) => fragancias.agregarPorcentaje(c.db, c.E, valor, nombre, precios))
+  canal('fragancias:agregarTamano', 'editar_productos', (c, ml: number, precios: { porcentajeId: number; precio: number }[]) => fragancias.agregarTamano(c.db, c.E, ml, precios))
+
+  // ── Ventas ──
+  canal('ventas:cobrar', 'vender', (c, d: DatosCobro) => {
+    if (d.lineas.some((l) => l.tipo === 'fragancia') && !c.sesion.permisos.includes('preparar_fragancias')) {
+      throw new Error('Tu rol no tiene permiso para preparar fragancias.')
+    }
+    return cobrarVenta(c.db, c.E, c.U, d)
+  })
+
+  // ── Roles y usuarios ──
+  canal('roles:listar', 'ajustes', (c) => usuarios.listarRoles(c.db, c.E))
+  canal('roles:crear', 'ajustes', (c, nombre: string) => usuarios.crearRol(c.db, c.E, nombre))
+  canal('roles:permiso', 'ajustes', (c, rolId: number, permiso: string, activo: boolean) => {
+    usuarios.cambiarPermiso(c.db, c.E, rolId, permiso, activo)
+    refrescarSesion(c)
+  })
+  canal('usuarios:listar', 'ajustes', (c) => usuarios.listarUsuarios(c.db, c.E))
+  canal('usuarios:crear', 'ajustes', (c, d: DatosUsuario) => usuarios.crearUsuario(c.db, c.E, d))
+  canal('usuarios:rol', 'ajustes', (c, id: number, rolId: number) => {
+    usuarios.cambiarRolUsuario(c.db, c.E, id, rolId)
+    refrescarSesion(c)
+  })
+  canal('usuarios:activo', 'ajustes', (c, id: number, activo: boolean) => usuarios.cambiarActivoUsuario(c.db, c.E, id, activo, c.U))
+  canal('usuarios:clave', 'ajustes', (c, id: number, clave: string) => usuarios.cambiarClaveUsuario(c.db, c.E, id, clave))
+  canal('sesion:actual', 'sesion', (c) => c.sesion)
+}
+
+/** Si cambian los permisos del propio rol, la sesión se actualiza al momento. */
+function refrescarSesion(c: Ctx): void {
+  fijarSesion(auth.cargarSesion(c.db, c.U))
 }

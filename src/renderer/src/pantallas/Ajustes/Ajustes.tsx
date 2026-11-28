@@ -1,13 +1,17 @@
-// Ajustes. En la Etapa 1 solo está activa "Apariencia" (los 5 temas); el resto llega en la Etapa 2.
+// Ajustes: Apariencia (5 temas), Catálogo, Roles y usuarios, Empresa. Copias en Drive llega en la Etapa 4.
 import { useState } from 'react'
 import { TEMAS, useTema } from '@/estado/tema'
+import Catalogo from './Catalogo'
+import RolesUsuarios from './RolesUsuarios'
+import Empresa from './Empresa'
 
-const SECCIONES: [string, string, boolean][] = [
-  ['Apariencia', '#9B5DE5', true],
-  ['Catálogo', '#F15BB5', false],
-  ['Roles y usuarios', '#4CC9F0', false],
-  ['Empresa', '#FFB627', false],
-  ['Copias en Drive', '#2EE6A8', false]
+// [nombre, color, etapa en la que llega (null = ya está)]
+const SECCIONES: [string, string, number | null][] = [
+  ['Apariencia', '#9B5DE5', null],
+  ['Catálogo', '#F15BB5', null],
+  ['Roles y usuarios', '#4CC9F0', null],
+  ['Empresa', '#FFB627', null],
+  ['Copias en Drive', '#2EE6A8', 4]
 ]
 
 export default function Ajustes(): JSX.Element {
@@ -23,14 +27,14 @@ export default function Ajustes(): JSX.Element {
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'flex-start' }}>
         <div role="group" aria-label="Secciones de ajustes" style={{ flex: '1 1 220px', maxWidth: 260, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {SECCIONES.map(([nombre, color, activa], i) => {
+          {SECCIONES.map(([nombre, color, etapa], i) => {
             const on = i === seccion
             return (
               <button key={nombre} type="button" aria-pressed={on} onClick={() => setSeccion(i)}
                 style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 54, padding: '0 16px', borderRadius: 18, border: 0, fontSize: 15, fontWeight: 800, cursor: 'pointer', textAlign: 'left', background: on ? '#FFB627' : 'var(--card)', color: on ? '#14112B' : 'var(--text)', transition: 'all .25s' }}>
                 <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 4, background: color }} />
                 <span style={{ flex: 1 }}>{nombre}</span>
-                {!activa && <span style={{ fontSize: 11, fontWeight: 700, opacity: 0.75 }}>Etapa 2</span>}
+                {etapa && <span style={{ fontSize: 11, fontWeight: 700, opacity: 0.75 }}>Etapa {etapa}</span>}
               </button>
             )
           })}
@@ -73,12 +77,15 @@ export default function Ajustes(): JSX.Element {
               </div>
               {error && <div role="alert" className="aviso-error">{error}</div>}
             </section>
-          ) : (
-            <section className="tarjeta aparece" style={{ padding: 22 }}>
-              <h2 className="grotesca" style={{ margin: 0, fontSize: 24 }}>{SECCIONES[seccion][0]}</h2>
-              <p style={{ margin: 0, color: 'var(--muted)', fontSize: 15 }}>Esta parte de Ajustes llega en la Etapa 2.</p>
-            </section>
-          )}
+          ) : seccion === 1 ? <Catalogo />
+            : seccion === 2 ? <RolesUsuarios />
+            : seccion === 3 ? <Empresa />
+            : (
+              <section className="tarjeta aparece" style={{ padding: 22 }}>
+                <h2 className="grotesca" style={{ margin: 0, fontSize: 24 }}>Copias en Drive</h2>
+                <p style={{ margin: 0, color: 'var(--muted)', fontSize: 15 }}>Las copias en Google Drive llegan en la Etapa 4. Mientras tanto, todo se guarda en este computador.</p>
+              </section>
+            )}
         </div>
       </div>
     </main>

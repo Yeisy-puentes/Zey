@@ -5,6 +5,7 @@ import { formatoPesos } from '@compartido/reglas/dinero'
 import { mlEsencia, precioFragancia, validarPreparacion } from '@compartido/reglas/fragancias'
 import { FORMAS_FRASCO } from '@compartido/formasFrasco'
 import { useBandeja } from '@/estado/bandeja'
+import { useSesion } from '@/estado/sesion'
 import { FrascoMini, VistaFrasco } from '@/componentes/comunes/Frascos'
 import { Link } from 'react-router-dom'
 import estilos from './Vender.module.css'
@@ -27,6 +28,7 @@ const indiceInicial = (n: number): number => (n > 1 ? 1 : 0)
 
 export default function PrepararFragancia({ config }: { config: ConfiguracionFragancias }): JSX.Element {
   const bandeja = useBandeja()
+  const puedeEditar = useSesion().puede('editar_productos')
   const { esencias, porcentajes, tamanos, frascos, precios } = config
   const [ie, setIe] = useState(() => indiceInicial(esencias.length))
   const [ip, setIp] = useState(() => indiceInicial(porcentajes.length))
@@ -156,7 +158,7 @@ export default function PrepararFragancia({ config }: { config: ConfiguracionFra
           style={{ opacity: bloqueado ? 0.5 : 1, height: 56, borderRadius: 16, border: 0, background: '#2EE6A8', color: '#14112B', fontWeight: 800, fontSize: 16, cursor: bloqueado ? 'not-allowed' : 'pointer', boxShadow: '0 12px 26px rgba(46,230,168,.35)' }}>
           Agregar a la bandeja
         </button>
-        <Link to="/fragancias" style={{ fontSize: 13, fontWeight: 700, textAlign: 'center' }}>Editar precios y frascos</Link>
+        {puedeEditar && <Link to="/fragancias" style={{ fontSize: 13, fontWeight: 700, textAlign: 'center' }}>Editar precios y frascos</Link>}
       </div>
     </div>
   )

@@ -5,6 +5,7 @@ import { formatoPesos } from '@compartido/reglas/dinero'
 import { COLOR_ESTADO, anchoBarra, estadoStock } from '@compartido/reglas/stock'
 import { mensajeDe, pedir, zey } from '@/api'
 import { useBandeja } from '@/estado/bandeja'
+import { useSesion } from '@/estado/sesion'
 import { cascada } from '@/utilidades'
 import BarraStock from '@/componentes/comunes/BarraStock'
 import { IconoFrasco } from '@/componentes/comunes/Frascos'
@@ -15,6 +16,8 @@ import estilos from './Vender.module.css'
 
 export default function Vender(): JSX.Element {
   const bandeja = useBandeja()
+  const { puede } = useSesion()
+  const puedePreparar = puede('preparar_fragancias')
   const [productos, setProductos] = useState<Producto[]>([])
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [fragancias, setFragancias] = useState<ConfiguracionFragancias | null>(null)
@@ -80,7 +83,7 @@ export default function Vender(): JSX.Element {
     <main className={estilos.pagina}>
       <section aria-label="Productos para vender" className={estilos.izquierda}>
         <div role="tablist" aria-label="Modo de venta" className={`${estilos.pestanas} entra`} style={{ animationDuration: '.5s' }}>
-          {['Productos', 'Preparar fragancia'].map((t, i) => (
+          {(puedePreparar ? ['Productos', 'Preparar fragancia'] : ['Productos']).map((t, i) => (
             <button key={t} type="button" role="tab" id={`pestana-${i}`} aria-controls={`panel-${i}`} aria-selected={pestana === i}
               onClick={() => setPestana(i as 0 | 1)} className={estilos.pestana}>
               {t}
@@ -143,7 +146,7 @@ export default function Vender(): JSX.Element {
           </div>
         )}
 
-        {pestana === 1 && fragancias && (
+        {pestana === 1 && puedePreparar && fragancias && (
           <div id="panel-1" role="tabpanel" aria-labelledby="pestana-1">
             <PrepararFragancia config={fragancias} />
           </div>

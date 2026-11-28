@@ -15,37 +15,46 @@ const VALIDOS = TEMAS.map((t) => t.id)
 
 interface ContextoTema {
   tema: NombreTema
+  /** Cambia y guarda el tema (necesita sesión con permiso de Ajustes). */
   cambiarTema: (t: NombreTema) => Promise<void>
+  /** Solo muestra un tema, sin guardarlo (vista previa del asistente). */
+  probarTema: (t: NombreTema) => void
 }
 
-const Contexto = createContext<ContextoTema>({ tema: 'morado', cambiarTema: async () => {} })
+const Contexto = createContext<ContextoTema>({ tema: 'morado', cambiarTema: async () => {}, probarTema: () => {} })
 
-function aplicar(t: NombreTema): void {
+export function aplicarTema(t: NombreTema): void {
   const raiz = document.documentElement
   for (const v of VALIDOS) raiz.classList.remove(`t-${v}`)
   raiz.classList.add(`t-${t}`)
 }
 
-export function ProveedorTema({ children }: { children: ReactNode }): JSX.Element {
-  const [tema, setTema] = useState<NombreTema>('morado')
+/** El tema inicial viene del estado de inicio (antes de entrar) y se relee al iniciar sesión. */
+export function ProveedorTema({ inicial, conSesion, children }: { inicial: NombreTema; conSesion: boolean; children: ReactNode }): JSX.Element {
+  const [tema, setTema] = useState<NombreTema>(inicial)
+
+  useEffect(() => { setTema(inicial); aplicarTema(inicial) }, [inicial])
 
   useEffect(() => {
+    if (!conSesion) return
     pedir(zey.configuracion.leer('tema'))
       .then((v) => {
         const t = VALIDOS.includes(v as NombreTema) ? (v as NombreTema) : 'morado'
         setTema(t)
-        aplicar(t)
+        aplicarTema(t)
       })
-      .catch(() => aplicar('morado'))
-  }, [])
+      .catch(() => {})
+  }, [conSesion])
 
   const cambiarTema = useCallback(async (t: NombreTema) => {
     setTema(t)
-    aplicar(t)
+    aplicarTema(t)
     await pedir(zey.configuracion.guardar('tema', t))
   }, [])
 
-  return <Contexto.Provider value={{ tema, cambiarTema }}>{children}</Contexto.Provider>
+  const probarTema = useCallback((t: NombreTema) => { setTema(t); aplicarTema(t) }, [])
+
+  return <Contexto.Provider value={{ tema, cambiarTema, probarTema }}>{children}</Contexto.Provider>
 }
 
 export const useTema = (): ContextoTema => useContext(Contexto)

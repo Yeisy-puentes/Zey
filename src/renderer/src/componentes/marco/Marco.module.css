@@ -29,9 +29,25 @@
 
 .derecha { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .drive {
-  display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px;
-  background: rgba(var(--ov), .07); color: var(--muted); font-size: 13px; font-weight: 600;
+  width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 999px;
+  background: rgba(var(--ov), .07); color: var(--muted);
 }
+.usuario {
+  display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 4px 0 4px; border-radius: 999px;
+  border: 1px solid rgba(var(--ov), .16); background: var(--card);
+}
+.inicial {
+  width: 32px; height: 32px; border-radius: 50%; background: #2EE6A8; color: #14112B; font-weight: 800; font-size: 14px;
+  display: flex; align-items: center; justify-content: center; flex: none;
+}
+.datosUsuario { display: flex; flex-direction: column; line-height: 1.1; max-width: 140px; }
+.nombreUsuario { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rolUsuario { font-size: 11px; color: var(--muted); }
+.salir {
+  height: 32px; padding: 0 12px; border-radius: 999px; border: 0; background: rgba(var(--ov), .1); color: var(--text);
+  font-weight: 700; font-size: 12px; cursor: pointer; transition: background .2s;
+}
+.salir:hover { background: rgba(var(--ov), .18); }
 .empresa {
   height: 42px; border-radius: 999px; border: 1px solid rgba(var(--ov), .16); background: var(--card); color: var(--text);
   padding: 0 14px; font-size: 14px;

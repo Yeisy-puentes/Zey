@@ -1,0 +1,89 @@
+// Inicio de sesión y asistente de primer uso.
+import type Database from 'better-sqlite3'
+import type { DatosAsistente, EstadoInicio, NombreTema, Sesion } from '@compartido/tipos'
+import { PERMISOS, esPermiso } from '@compartido/permisos'
+import { cifrarClave, tieneClave, verificarClave } from '../../clave'
+import { obtenerSesion } from '../../sesion'
+import { guardarConfiguracion, leerConfiguracion } from './configuracion'
+import { listarEmpresasInicio } from './empresa'
+
+const TEMAS: NombreTema[] = ['morado', 'electrico', 'oceano', 'energia', 'claro']
+
+/** Hace falta el asistente mientras ningún usuario activo tenga contraseña. */
+export function necesitaAsistente(db: Database.Database): boolean {
+  const filas = db.prepare('SELECT clave_hash AS h FROM usuarios WHERE activo = 1').all() as { h: string }[]
+  return !filas.some((f) => tieneClave(f.h))
+}
+
+export function estadoInicio(db: Database.Database): EstadoInicio {
+  const empresas = listarEmpresasInicio(db)
+  const sesion = obtenerSesion()
+  const empresaTema = sesion?.empresa.id ?? empresas[0]?.id ?? 1
+  const t = leerConfiguracion(db, empresaTema, 'tema') as NombreTema | null
+  return { necesitaAsistente: necesitaAsistente(db), sesion, empresas, tema: t && TEMAS.includes(t) ? t : 'morado' }
+}
+
+/** Arma la sesión de un usuario (con su rol y permisos). */
+export function cargarSesion(db: Database.Database, usuarioId: number): Sesion {
+  const u = db.prepare(`SELECT u.id, u.nombre, u.usuario, u.empresa_id AS empresaId, e.nombre AS empresa, COALESCE(r.nombre, '') AS rol, u.rol_id AS rolId
+    FROM usuarios u JOIN empresas e ON e.id = u.empresa_id LEFT JOIN roles r ON r.id = u.rol_id WHERE u.id = ?`)
+    .get(usuarioId) as { id: number; nombre: string; usuario: string; empresaId: number; empresa: string; rol: string; rolId: number | null }
+  const permisos = (db.prepare('SELECT permiso FROM permisos_rol WHERE rol_id = ?').all(u.rolId) as { permiso: string }[])
+    .map((p) => p.permiso).filter(esPermiso)
+  return { usuario: { id: u.id, nombre: u.nombre, usuario: u.usuario }, empresa: { id: u.empresaId, nombre: u.empresa }, rol: u.rol, permisos }
+}
+
+export function iniciarSesion(db: Database.Database, empresaId: number, usuario: string, clave: string): Sesion {
+  const u = db.prepare('SELECT id, clave_hash AS hash, activo FROM usuarios WHERE empresa_id = ? AND lower(usuario) = lower(?)')
+    .get(empresaId, usuario.trim()) as { id: number; hash: string; activo: number } | undefined
+  // Mismo mensaje si no existe o si la contraseña no coincide (no revela qué usuarios hay).
+  if (!u || !u.activo || !verificarClave(clave, u.hash)) throw new Error('Usuario o contraseña incorrectos.')
+  return cargarSesion(db, u.id)
+}
+
+/** Asistente de primer uso: empresa, categorías, primer administrador y tema. Devuelve la sesión del administrador. */
+export function completarAsistente(db: Database.Database, d: DatosAsistente): Sesion {
+  if (!necesitaAsistente(db)) throw new Error('Zey ya está configurada. Inicia sesión.')
+  if (!d.empresa.trim()) throw new Error('Escribe el nombre de tu empresa.')
+  if (!d.nombre.trim()) throw new Error('Escribe tu nombre.')
+  if (!/^[a-zA-Z0-9._-]{3,30}$/.test(d.usuario.trim())) throw new Error('El usuario debe tener de 3 a 30 letras o números, sin espacios.')
+  const hash = cifrarClave(d.clave)
+  if (!TEMAS.includes(d.tema)) throw new Error('Elige un tema.')
+  const empresaId = (db.prepare('SELECT id FROM empresas ORDER BY id LIMIT 1').get() as { id: number }).id
+
+  const usuarioId = db.transaction(() => {
+    db.prepare('UPDATE empresas SET nombre = ?, tipo = ? WHERE id = ?').run(d.empresa.trim(), d.tipo.trim() || 'Tienda', empresaId)
+    guardarConfiguracion(db, empresaId, 'tema', d.tema)
+
+    // Categorías: se quitan las que se borraron (si no tienen productos), se renombran y se crean las nuevas.
+    const actuales = db.prepare('SELECT id FROM categorias WHERE empresa_id = ?').all(empresaId) as { id: number }[]
+    const quedan = new Set(d.categorias.filter((c) => c.id).map((c) => c.id))
+    for (const c of actuales) {
+      if (quedan.has(c.id)) continue
+      const usados = (db.prepare('SELECT COUNT(*) AS n FROM productos WHERE categoria_id = ?').get(c.id) as { n: number }).n
+      if (usados === 0) db.prepare('DELETE FROM categorias WHERE id = ?').run(c.id)
+    }
+    for (const c of d.categorias) {
+      if (!c.nombre.trim()) continue
+      if (c.id) db.prepare('UPDATE categorias SET nombre = ?, color = ? WHERE id = ? AND empresa_id = ?').run(c.nombre.trim(), c.color, c.id, empresaId)
+      else db.prepare('INSERT INTO categorias (empresa_id, nombre, color) VALUES (?, ?, ?)').run(empresaId, c.nombre.trim(), c.color)
+    }
+
+    // Primer administrador: se reutiliza el usuario inicial si existe; si no, se crea.
+    const rolAdmin = (db.prepare("SELECT id FROM roles WHERE empresa_id = ? AND nombre = 'Administrador'").get(empresaId) as { id: number } | undefined)?.id
+      ?? Number(db.prepare("INSERT INTO roles (empresa_id, nombre) VALUES (?, 'Administrador')").run(empresaId).lastInsertRowid)
+    // El administrador siempre tiene todos los permisos.
+    for (const p of PERMISOS) db.prepare('INSERT OR IGNORE INTO permisos_rol (rol_id, permiso) VALUES (?, ?)').run(rolAdmin, p)
+    const ocupado = db.prepare('SELECT id FROM usuarios WHERE lower(usuario) = lower(?)').get(d.usuario.trim()) as { id: number } | undefined
+    const inicial = db.prepare('SELECT id FROM usuarios WHERE empresa_id = ? ORDER BY id LIMIT 1').get(empresaId) as { id: number } | undefined
+    if (ocupado && ocupado.id !== inicial?.id) throw new Error('Ese usuario ya existe. Elige otro.')
+    if (inicial) {
+      db.prepare('UPDATE usuarios SET nombre = ?, usuario = ?, clave_hash = ?, rol_id = ?, activo = 1 WHERE id = ?')
+        .run(d.nombre.trim(), d.usuario.trim(), hash, rolAdmin, inicial.id)
+      return inicial.id
+    }
+    return Number(db.prepare('INSERT INTO usuarios (empresa_id, rol_id, nombre, usuario, clave_hash) VALUES (?, ?, ?, ?, ?)')
+      .run(empresaId, rolAdmin, d.nombre.trim(), d.usuario.trim(), hash).lastInsertRowid)
+  })()
+  return cargarSesion(db, usuarioId)
+}

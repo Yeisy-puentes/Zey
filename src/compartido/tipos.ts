@@ -124,3 +124,106 @@ export interface ResultadoCobro {
 
 /** Respuesta de cada llamada a la base: o datos, o un mensaje de error para mostrar. */
 export type Respuesta<T> = { ok: true; datos: T } | { ok: false; error: string }
+
+// ── Etapa 2: sesión, empresa, roles, usuarios, catálogo y panel ──
+
+export interface Sesion {
+  usuario: { id: number; nombre: string; usuario: string }
+  empresa: { id: number; nombre: string }
+  rol: string
+  permisos: string[]
+}
+
+export interface EstadoInicio {
+  /** true si todavía no hay ningún usuario con contraseña: se muestra el asistente de primer uso. */
+  necesitaAsistente: boolean
+  sesion: Sesion | null
+  empresas: EmpresaInicio[]
+  tema: NombreTema
+}
+
+export interface EmpresaInicio {
+  id: number
+  nombre: string
+  tipo: string
+  logo: string | null
+}
+
+export interface DatosAsistente {
+  empresa: string
+  tipo: string
+  categorias: { id?: number; nombre: string; color: string }[]
+  nombre: string
+  usuario: string
+  clave: string
+  tema: NombreTema
+}
+
+export interface DatosEmpresa {
+  id: number
+  nombre: string
+  tipo: string
+  nit: string
+  direccion: string
+  telefono: string
+  mensajeRecibo: string
+  impresora: string
+  /** Logo como data URL (o null si no hay). */
+  logo: string | null
+}
+
+export interface Rol {
+  id: number
+  nombre: string
+  permisos: string[]
+}
+
+export interface Usuario {
+  id: number
+  nombre: string
+  usuario: string
+  rolId: number
+  activo: boolean
+}
+
+export interface DatosUsuario {
+  nombre: string
+  usuario: string
+  clave: string
+  rolId: number
+}
+
+export type TipoPromocion = 'Promoción' | 'Regalo' | 'Combo'
+
+export interface Promocion {
+  id: number
+  tipo: TipoPromocion
+  nombre: string
+  incluye: string
+  precio: number
+}
+
+export interface EstanteCategoria {
+  id: number
+  nombre: string
+  color: string
+  /** Nivel de 0 a 100: promedio de existencias / mínimo de sus productos (cada uno hasta 100 %). */
+  nivel: number
+  referencias: number
+  productos: { id: number; nombre: string; codigo: string; existencias: number; stockMinimo: number }[]
+}
+
+export interface MovimientoReciente {
+  id: number
+  tipo: TipoMovimiento
+  descripcion: string
+  cantidad: number
+  fecha: string
+}
+
+export interface ResumenPanel {
+  estantes: EstanteCategoria[]
+  agotados: number
+  ventasHoy: { total: number; cantidad: number; porHora: number[] }
+  movimientos: MovimientoReciente[]
+}

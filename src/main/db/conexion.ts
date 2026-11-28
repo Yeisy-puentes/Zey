@@ -3,14 +3,10 @@ import Database from 'better-sqlite3'
 import { app } from 'electron'
 import { join } from 'path'
 import migracion001 from './migraciones/001_inicial.sql?raw'
+import migracion002 from './migraciones/002_etapa2.sql?raw'
 import { cargarDatosDeEjemplo } from './datos-ejemplo'
 
-/** Empresa con la que trabaja la app mientras llega el multiempresa (Etapa 2). */
-export const EMPRESA_ACTUAL = 1
-/** Usuario que firma ventas y movimientos hasta que exista el inicio de sesión (Etapa 2). */
-export const USUARIO_ACTUAL = 1
-
-const MIGRACIONES = [migracion001]
+const MIGRACIONES = [migracion001, migracion002]
 
 let db: Database.Database | null = null
 

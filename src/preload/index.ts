@@ -1,22 +1,47 @@
 // Puente seguro entre la interfaz y el proceso principal: expone window.zey.
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
-  Categoria, ConfiguracionFragancias, DatosCobro, DatosMovimiento, DatosProducto, Empresa, Esencia, Frasco,
-  Movimiento, Producto, Respuesta, ResultadoCobro
+  Categoria, ConfiguracionFragancias, DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario,
+  Esencia, EstadoInicio, Frasco, Movimiento, Producto, Promocion, Respuesta, ResultadoCobro, ResumenPanel, Rol, Sesion, Usuario
 } from '../compartido/tipos'
 
 const pedir = <T>(canal: string, ...args: unknown[]): Promise<Respuesta<T>> => ipcRenderer.invoke(canal, ...args)
 
 const api = {
+  inicio: {
+    estado: () => pedir<EstadoInicio>('inicio:estado')
+  },
+  sesion: {
+    entrar: (empresaId: number, usuario: string, clave: string) => pedir<Sesion>('sesion:entrar', empresaId, usuario, clave),
+    salir: () => pedir<void>('sesion:salir'),
+    actual: () => pedir<Sesion>('sesion:actual')
+  },
+  asistente: {
+    datos: () => pedir<{ empresa: DatosEmpresa; categorias: Categoria[] }>('asistente:categorias'),
+    completar: (d: DatosAsistente) => pedir<Sesion>('asistente:completar', d)
+  },
   empresa: {
-    actual: () => pedir<Empresa>('empresa:actual')
+    datos: () => pedir<DatosEmpresa>('empresa:datos'),
+    guardar: (d: Omit<DatosEmpresa, 'id' | 'logo'>) => pedir<void>('empresa:guardar', d),
+    /** Abre el selector de archivos y devuelve el logo nuevo (data URL), o null si se canceló. */
+    elegirLogo: () => pedir<string | null>('empresa:elegirLogo')
   },
   configuracion: {
     leer: (clave: string) => pedir<string | null>('configuracion:leer', clave),
     guardar: (clave: string, valor: string) => pedir<void>('configuracion:guardar', clave, valor)
   },
+  panel: {
+    resumen: () => pedir<ResumenPanel>('panel:resumen')
+  },
   categorias: {
-    listar: () => pedir<Categoria[]>('categorias:listar')
+    listar: () => pedir<Categoria[]>('categorias:listar'),
+    crear: (nombre: string) => pedir<Categoria>('categorias:crear', nombre),
+    borrar: (id: number) => pedir<void>('categorias:borrar', id)
+  },
+  promociones: {
+    listar: () => pedir<Promocion[]>('promociones:listar'),
+    crear: (p: Omit<Promocion, 'id'>) => pedir<Promocion>('promociones:crear', p),
+    quitar: (id: number) => pedir<void>('promociones:quitar', id)
   },
   productos: {
     listar: () => pedir<Producto[]>('productos:listar'),
@@ -35,6 +60,18 @@ const api = {
   },
   ventas: {
     cobrar: (d: DatosCobro) => pedir<ResultadoCobro>('ventas:cobrar', d)
+  },
+  roles: {
+    listar: () => pedir<Rol[]>('roles:listar'),
+    crear: (nombre: string) => pedir<Rol>('roles:crear', nombre),
+    cambiarPermiso: (rolId: number, permiso: string, activo: boolean) => pedir<void>('roles:permiso', rolId, permiso, activo)
+  },
+  usuarios: {
+    listar: () => pedir<Usuario[]>('usuarios:listar'),
+    crear: (d: DatosUsuario) => pedir<Usuario>('usuarios:crear', d),
+    cambiarRol: (id: number, rolId: number) => pedir<void>('usuarios:rol', id, rolId),
+    cambiarActivo: (id: number, activo: boolean) => pedir<void>('usuarios:activo', id, activo),
+    cambiarClave: (id: number, clave: string) => pedir<void>('usuarios:clave', id, clave)
   }
 }
 

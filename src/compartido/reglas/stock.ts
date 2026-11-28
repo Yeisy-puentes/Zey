@@ -52,3 +52,10 @@ export function aplicarMovimiento(
   if (tipo === 'salida') return existencias - cantidad >= 0 ? existencias - cantidad : null
   return existencias + cantidad
 }
+
+/** Nivel de un estante (categoría) de 0 a 100: promedio de existencias / mínimo de cada producto, hasta 100 % cada uno. */
+export function nivelCategoria(productos: { existencias: number; stockMinimo: number }[]): number {
+  if (!productos.length) return 0
+  const suma = productos.reduce((a, p) => a + Math.min(1, proporcionStock(p.existencias, p.stockMinimo)), 0)
+  return Math.round((suma / productos.length) * 100)
+}
