@@ -27,7 +27,7 @@ export default function App(): JSX.Element {
 function ConTema(): JSX.Element {
   const { inicio, sesion } = useSesion()
   return (
-    <ProveedorTema inicial={inicio?.tema ?? 'morado'} conSesion={!!sesion}>
+    <ProveedorTema inicial={inicio?.tema ?? 'morado'} claveSesion={sesion ? `${sesion.usuario.id}-${sesion.empresa.id}` : ''}>
       <Puerta />
     </ProveedorTema>
   )
@@ -45,8 +45,8 @@ function Puerta(): JSX.Element | null {
   const protegida = (ruta: string, el: ReactNode): ReactNode => (puedeVer(ruta, sesion.permisos) ? el : <Navigate to={inicial} replace />)
 
   return (
-    // La bandeja se reinicia al cambiar de usuario.
-    <ProveedorBandeja key={sesion.usuario.id}>
+    // La bandeja se reinicia al cambiar de usuario o de empresa.
+    <ProveedorBandeja key={`${sesion.usuario.id}-${sesion.empresa.id}`}>
       <HashRouter>
         <Routes>
           <Route element={<Marco />}>

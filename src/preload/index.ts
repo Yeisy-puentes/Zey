@@ -4,7 +4,7 @@ import type {
   Categoria, ConfiguracionFragancias, DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario,
   Esencia, EstadoInicio, Frasco, Informe, Movimiento, OrdenCompra, PeriodoInforme, Producto, Promocion, Proveedor, Respuesta, ResultadoCobro,
   ResumenPanel, Rol, Sesion, SugerenciaPedido, TipoInforme, Usuario, EstadoDrive, CopiaDrive, ProgresoCopia, EstadoActualizacion,
-  Empleado, Nomina, PagoNomina
+  Empleado, Nomina, PagoNomina, DatosNuevaEmpresa, UsuarioDisponible
 } from '../compartido/tipos'
 import type { PeriodoNomina } from '../compartido/reglas/nomina'
 
@@ -24,7 +24,8 @@ const api = {
   sesion: {
     entrar: (empresaId: number, usuario: string, clave: string) => pedir<Sesion>('sesion:entrar', empresaId, usuario, clave),
     salir: () => pedir<void>('sesion:salir'),
-    actual: () => pedir<Sesion>('sesion:actual')
+    actual: () => pedir<Sesion>('sesion:actual'),
+    cambiarEmpresa: (empresaId: number) => pedir<Sesion>('sesion:cambiarEmpresa', empresaId)
   },
   asistente: {
     datos: () => pedir<{ empresa: DatosEmpresa; categorias: Categoria[] }>('asistente:categorias'),
@@ -81,7 +82,12 @@ const api = {
     crear: (d: DatosUsuario) => pedir<Usuario>('usuarios:crear', d),
     cambiarRol: (id: number, rolId: number) => pedir<void>('usuarios:rol', id, rolId),
     cambiarActivo: (id: number, activo: boolean) => pedir<void>('usuarios:activo', id, activo),
-    cambiarClave: (id: number, clave: string) => pedir<void>('usuarios:clave', id, clave)
+    cambiarClave: (id: number, clave: string) => pedir<void>('usuarios:clave', id, clave),
+    disponibles: () => pedir<UsuarioDisponible[]>('usuarios:disponibles'),
+    darAcceso: (usuarioId: number, rolId: number) => pedir<Usuario>('usuarios:darAcceso', usuarioId, rolId)
+  },
+  empresas: {
+    crear: (d: DatosNuevaEmpresa) => pedir<number>('empresas:crear', d)
   },
   proveedores: {
     listar: () => pedir<Proveedor[]>('proveedores:listar'),

@@ -4,7 +4,7 @@ import { BrowserWindow, dialog, ipcMain } from 'electron'
 import type Database from 'better-sqlite3'
 import type {
   DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario, Esencia, Frasco, PeriodoInforme, Promocion,
-  Proveedor, Respuesta, Sesion, TipoInforme, Empleado
+  Proveedor, Respuesta, Sesion, TipoInforme, Empleado, DatosNuevaEmpresa
 } from '@compartido/tipos'
 import type { Permiso } from '@compartido/permisos'
 import { obtenerBase } from '../db/conexion'
@@ -110,8 +110,8 @@ export function registrarCanales(): void {
   canal('empresa:datos', 'sesion', (c) => empresa.obtenerDatosEmpresa(c.db, c.E))
   canal('empresa:guardar', 'ajustes', (c, d: Omit<DatosEmpresa, 'id' | 'logo'>) => {
     empresa.guardarDatosEmpresa(c.db, c.E, d)
-    // El nombre nuevo se ve de inmediato en el encabezado.
-    fijarSesion({ ...c.sesion, empresa: { ...c.sesion.empresa, nombre: d.nombre.trim() } })
+    // El nombre nuevo se ve de inmediato en el encabezado y en el selector de empresas.
+    fijarSesion(auth.cargarSesion(c.db, c.U, c.E))
   })
   canal('configuracion:leer', 'sesion', (c, clave: string) => configuracion.leerConfiguracion(c.db, c.E, clave))
   canal('configuracion:guardar', 'ajustes', (c, clave: string, valor: string) => configuracion.guardarConfiguracion(c.db, c.E, clave, valor))
@@ -162,8 +162,24 @@ export function registrarCanales(): void {
     refrescarSesion(c)
   })
   canal('usuarios:activo', 'ajustes', (c, id: number, activo: boolean) => usuarios.cambiarActivoUsuario(c.db, c.E, id, activo, c.U))
-  canal('usuarios:clave', 'ajustes', (c, id: number, clave: string) => usuarios.cambiarClaveUsuario(c.db, c.E, id, clave))
+  canal('usuarios:clave', 'ajustes', (c, id: number, clave: string) => usuarios.cambiarClaveUsuario(c.db, c.E, c.U, id, clave))
+  canal('usuarios:disponibles', 'ajustes', (c) => usuarios.usuariosDisponibles(c.db, c.E, c.U))
+  canal('usuarios:darAcceso', 'ajustes', (c, usuarioId: number, rolId: number) => usuarios.darAcceso(c.db, c.E, c.U, usuarioId, rolId))
   canal('sesion:actual', 'sesion', (c) => c.sesion)
+
+  // ── Multiempresa ──
+  /** Cambia a otra empresa a la que la persona tiene acceso (sin volver a pedir la contraseña). */
+  canal('sesion:cambiarEmpresa', 'sesion', (c, empresaId: number) => {
+    const s = auth.cargarSesion(c.db, c.U, empresaId)
+    fijarSesion(s)
+    return s
+  })
+  canal('empresas:crear', 'ajustes', (c, d: DatosNuevaEmpresa) => {
+    const id = empresa.crearEmpresa(c.db, c.E, c.U, d)
+    // Se actualiza la lista de empresas de la sesión (sigue en la empresa actual hasta que la persona cambie).
+    fijarSesion(auth.cargarSesion(c.db, c.U, c.E))
+    return id
+  })
 
   // ── Compras y proveedores ──
   canal('proveedores:listar', ['compras', 'editar_productos'], (c) => compras.listarProveedores(c.db, c.E))
@@ -183,15 +199,17 @@ export function registrarCanales(): void {
   canal('archivo:mostrar', ['informes', 'compras', 'nomina'], (_c, ruta: string) => mostrarEnCarpeta(ruta))
 
   // ── Copias en Google Drive ──
-  canal('drive:estado', 'sesion', (c) => estadoDrive(c.db))
+  canal('drive:estado', 'sesion', (c) => ({ ...estadoDrive(c.db), administrable: usuarios.esAdministradorGeneral(c.db, c.U) }))
   canal('drive:copias', 'ajustes', (c) => listarCopias(c.db))
   canalAsync('drive:conectar', 'ajustes', async (c) => {
+    exigirAdministradorGeneral(c)
     const correo = await conectarGoogle(c.db, empresaDrive(c.db))
     iniciarCopiasAutomaticas()
     return correo
   })
-  canal('drive:desconectar', 'ajustes', (c) => desconectarGoogle(c.db, empresaDrive(c.db)))
+  canal('drive:desconectar', 'ajustes', (c) => { exigirAdministradorGeneral(c); desconectarGoogle(c.db, empresaDrive(c.db)) })
   canal('drive:opcion', 'ajustes', (c, clave: string, valor: string) => {
+    exigirAdministradorGeneral(c)
     const permitidos: Record<string, string[]> = {
       drive_frecuencia: ['hora', 'cierre', 'diaria'], drive_contenido: ['todo', 'base', 'informes'],
       drive_retencion: ['30', '90', 'siempre'], informe_lunes: ['0', '1']
@@ -199,8 +217,8 @@ export function registrarCanales(): void {
     if (!permitidos[clave]?.includes(valor)) throw new Error('Esa opción no es válida.')
     configuracion.guardarConfiguracion(c.db, empresaDrive(c.db), clave, valor)
   })
-  canalAsync('drive:copiar', 'ajustes', () => hacerCopia('manual'))
-  canalAsync('drive:restaurar', 'ajustes', (_c, _v, id: number) => restaurarCopia(id))
+  canalAsync('drive:copiar', 'ajustes', (c) => { exigirAdministradorGeneral(c); return hacerCopia('manual') })
+  canalAsync('drive:restaurar', 'ajustes', (c, _v, id: number) => { exigirAdministradorGeneral(c); return restaurarCopia(id) })
   canalAsync('drive:subirInforme', 'informes', async (c, _v, tipo: TipoInforme, periodo: PeriodoInforme) => {
     const inf = calcularInforme(c.db, c.E, tipo, periodo)
     await subirSuelto(`Informe ${inf.titulo} ${inf.rango}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', await informeExcelDatos(inf, empresa.obtenerDatosEmpresa(c.db, c.E)))
@@ -253,7 +271,12 @@ function canalAsync<A extends any[], T>(nombre: string, acceso: Permiso | Permis
   })
 }
 
+/** La copia en Drive incluye todas las empresas: conectarla, copiar o restaurar exige administrar todas. */
+function exigirAdministradorGeneral(c: Ctx): void {
+  if (!usuarios.esAdministradorGeneral(c.db, c.U)) throw new Error('Las copias incluyen todas las empresas: solo quien administra todas puede manejarlas.')
+}
+
 /** Si cambian los permisos del propio rol, la sesión se actualiza al momento. */
 function refrescarSesion(c: Ctx): void {
-  fijarSesion(auth.cargarSesion(c.db, c.U))
+  fijarSesion(auth.cargarSesion(c.db, c.U, c.E))
 }

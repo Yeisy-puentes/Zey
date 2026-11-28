@@ -23,22 +23,36 @@ export function estadoInicio(db: Database.Database): EstadoInicio {
   return { necesitaAsistente: necesitaAsistente(db), sesion, empresas, tema: t && TEMAS.includes(t) ? t : 'morado' }
 }
 
-/** Arma la sesión de un usuario (con su rol y permisos). */
-export function cargarSesion(db: Database.Database, usuarioId: number): Sesion {
-  const u = db.prepare(`SELECT u.id, u.nombre, u.usuario, u.empresa_id AS empresaId, e.nombre AS empresa, COALESCE(r.nombre, '') AS rol, u.rol_id AS rolId
-    FROM usuarios u JOIN empresas e ON e.id = u.empresa_id LEFT JOIN roles r ON r.id = u.rol_id WHERE u.id = ?`)
-    .get(usuarioId) as { id: number; nombre: string; usuario: string; empresaId: number; empresa: string; rol: string; rolId: number | null }
+/** Arma la sesión de una persona en una empresa (con su rol y permisos en esa empresa). */
+export function cargarSesion(db: Database.Database, usuarioId: number, empresaId: number): Sesion {
+  const u = db.prepare(`SELECT u.id, u.nombre, u.usuario, e.id AS empresaId, e.nombre AS empresa, COALESCE(r.nombre, '') AS rol, a.rol_id AS rolId
+    FROM accesos a JOIN usuarios u ON u.id = a.usuario_id JOIN empresas e ON e.id = a.empresa_id LEFT JOIN roles r ON r.id = a.rol_id
+    WHERE a.usuario_id = ? AND a.empresa_id = ? AND a.activo = 1 AND u.activo = 1`)
+    .get(usuarioId, empresaId) as { id: number; nombre: string; usuario: string; empresaId: number; empresa: string; rol: string; rolId: number | null } | undefined
+  if (!u) throw new Error('No tienes acceso a esa empresa.')
   const permisos = (db.prepare('SELECT permiso FROM permisos_rol WHERE rol_id = ?').all(u.rolId) as { permiso: string }[])
     .map((p) => p.permiso).filter(esPermiso)
-  return { usuario: { id: u.id, nombre: u.nombre, usuario: u.usuario }, empresa: { id: u.empresaId, nombre: u.empresa }, rol: u.rol, permisos }
+  return {
+    usuario: { id: u.id, nombre: u.nombre, usuario: u.usuario },
+    empresa: { id: u.empresaId, nombre: u.empresa },
+    rol: u.rol,
+    permisos,
+    empresas: empresasDe(db, usuarioId)
+  }
+}
+
+/** Empresas a las que la persona tiene acceso activo. */
+export function empresasDe(db: Database.Database, usuarioId: number): { id: number; nombre: string }[] {
+  return db.prepare('SELECT e.id, e.nombre FROM accesos a JOIN empresas e ON e.id = a.empresa_id WHERE a.usuario_id = ? AND a.activo = 1 ORDER BY e.id')
+    .all(usuarioId) as { id: number; nombre: string }[]
 }
 
 export function iniciarSesion(db: Database.Database, empresaId: number, usuario: string, clave: string): Sesion {
-  const u = db.prepare('SELECT id, clave_hash AS hash, activo FROM usuarios WHERE empresa_id = ? AND lower(usuario) = lower(?)')
-    .get(empresaId, usuario.trim()) as { id: number; hash: string; activo: number } | undefined
-  // Mismo mensaje si no existe o si la contraseña no coincide (no revela qué usuarios hay).
-  if (!u || !u.activo || !verificarClave(clave, u.hash)) throw new Error('Usuario o contraseña incorrectos.')
-  return cargarSesion(db, u.id)
+  const u = db.prepare(`SELECT u.id, u.clave_hash AS hash FROM usuarios u JOIN accesos a ON a.usuario_id = u.id AND a.empresa_id = ?
+    WHERE lower(u.usuario) = lower(?) AND u.activo = 1 AND a.activo = 1`).get(empresaId, usuario.trim()) as { id: number; hash: string } | undefined
+  // Mismo mensaje si no existe, si no tiene acceso a esa empresa o si la contraseña no coincide (no revela qué usuarios hay).
+  if (!u || !verificarClave(clave, u.hash)) throw new Error('Usuario o contraseña incorrectos.')
+  return cargarSesion(db, u.id, empresaId)
 }
 
 /** Asistente de primer uso: empresa, categorías, primer administrador y tema. Devuelve la sesión del administrador. */
@@ -77,13 +91,18 @@ export function completarAsistente(db: Database.Database, d: DatosAsistente): Se
     const ocupado = db.prepare('SELECT id FROM usuarios WHERE lower(usuario) = lower(?)').get(d.usuario.trim()) as { id: number } | undefined
     const inicial = db.prepare('SELECT id FROM usuarios WHERE empresa_id = ? ORDER BY id LIMIT 1').get(empresaId) as { id: number } | undefined
     if (ocupado && ocupado.id !== inicial?.id) throw new Error('Ese usuario ya existe. Elige otro.')
+    let id: number
     if (inicial) {
       db.prepare('UPDATE usuarios SET nombre = ?, usuario = ?, clave_hash = ?, rol_id = ?, activo = 1 WHERE id = ?')
         .run(d.nombre.trim(), d.usuario.trim(), hash, rolAdmin, inicial.id)
-      return inicial.id
+      id = inicial.id
+    } else {
+      id = Number(db.prepare('INSERT INTO usuarios (empresa_id, rol_id, nombre, usuario, clave_hash) VALUES (?, ?, ?, ?, ?)')
+        .run(empresaId, rolAdmin, d.nombre.trim(), d.usuario.trim(), hash).lastInsertRowid)
     }
-    return Number(db.prepare('INSERT INTO usuarios (empresa_id, rol_id, nombre, usuario, clave_hash) VALUES (?, ?, ?, ?, ?)')
-      .run(empresaId, rolAdmin, d.nombre.trim(), d.usuario.trim(), hash).lastInsertRowid)
+    db.prepare(`INSERT INTO accesos (usuario_id, empresa_id, rol_id, activo) VALUES (?, ?, ?, 1)
+      ON CONFLICT (usuario_id, empresa_id) DO UPDATE SET rol_id = excluded.rol_id, activo = 1`).run(id, empresaId, rolAdmin)
+    return id
   })()
-  return cargarSesion(db, usuarioId)
+  return cargarSesion(db, usuarioId, empresaId)
 }

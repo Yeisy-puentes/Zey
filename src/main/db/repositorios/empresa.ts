@@ -3,7 +3,7 @@ import type Database from 'better-sqlite3'
 import { app } from 'electron'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'fs'
 import { extname, join } from 'path'
-import type { DatosEmpresa, Empresa, EmpresaInicio } from '@compartido/tipos'
+import type { DatosEmpresa, DatosNuevaEmpresa, Empresa, EmpresaInicio } from '@compartido/tipos'
 import { guardarConfiguracion, leerConfiguracion } from './configuracion'
 
 const TIPOS_IMAGEN: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' }
@@ -53,5 +53,58 @@ export function guardarDatosEmpresa(db: Database.Database, empresaId: number, d:
     db.prepare('UPDATE empresas SET nombre = ?, tipo = ?, nit = ?, direccion = ?, telefono = ?, mensaje_recibo = ? WHERE id = ?')
       .run(d.nombre.trim(), d.tipo.trim(), d.nit.trim(), d.direccion.trim(), d.telefono.trim(), d.mensajeRecibo.trim(), empresaId)
     guardarConfiguracion(db, empresaId, 'impresora', d.impresora)
+  })()
+}
+
+const ROLES_INICIALES: [string, string[]][] = [
+  ['Administrador', ['vender', 'ver_productos', 'editar_productos', 'compras', 'informes', 'nomina', 'ajustes', 'anular_ventas', 'preparar_fragancias']],
+  ['Vendedor', ['vender', 'ver_productos', 'preparar_fragancias']],
+  ['Bodega', ['ver_productos', 'editar_productos', 'compras']],
+  ['Contador', ['informes', 'nomina']]
+]
+
+/**
+ * Crea una empresa nueva. Quien la crea queda como Administrador. Se le crean los 4 roles iniciales y,
+ * si se pide, se copian las categorías y la configuración de fragancias de la empresa actual (sin inventario).
+ */
+export function crearEmpresa(db: Database.Database, desde: number, usuarioId: number, d: DatosNuevaEmpresa): number {
+  const nombre = d.nombre.trim()
+  if (!nombre) throw new Error('Escribe el nombre de la empresa.')
+  if (db.prepare('SELECT 1 FROM empresas WHERE lower(nombre) = lower(?)').get(nombre)) throw new Error('Ya hay una empresa con ese nombre.')
+  return db.transaction(() => {
+    const id = Number(db.prepare("INSERT INTO empresas (nombre, tipo, mensaje_recibo) VALUES (?, ?, '¡Gracias por tu compra!')").run(nombre, d.tipo.trim() || 'Tienda').lastInsertRowid)
+    const conf = db.prepare('INSERT INTO configuracion (empresa_id, clave, valor) VALUES (?, ?, ?)')
+    conf.run(id, 'tema', leerConfiguracion(db, desde, 'tema') ?? 'morado')
+    conf.run(id, 'costo_ml_alcohol', leerConfiguracion(db, desde, 'costo_ml_alcohol') ?? '40')
+
+    let rolAdmin = 0
+    for (const [rol, permisos] of ROLES_INICIALES) {
+      const r = Number(db.prepare('INSERT INTO roles (empresa_id, nombre) VALUES (?, ?)').run(id, rol).lastInsertRowid)
+      if (!rolAdmin) rolAdmin = r
+      for (const p of permisos) db.prepare('INSERT INTO permisos_rol (rol_id, permiso) VALUES (?, ?)').run(r, p)
+    }
+    db.prepare('INSERT INTO accesos (usuario_id, empresa_id, rol_id) VALUES (?, ?, ?)').run(usuarioId, id, rolAdmin)
+
+    if (d.copiarCategorias) {
+      db.prepare('INSERT INTO categorias (empresa_id, nombre, color) SELECT ?, nombre, color FROM categorias WHERE empresa_id = ? ORDER BY id').run(id, desde)
+    }
+    if (d.copiarFragancias) {
+      // Esencias y frascos se copian sin existencias: el inventario de cada empresa es suyo.
+      db.prepare('INSERT INTO esencias (empresa_id, nombre, familia, color, ml_en_bodega, capacidad_ml, costo_por_ml) SELECT ?, nombre, familia, color, 0, capacidad_ml, costo_por_ml FROM esencias WHERE empresa_id = ? ORDER BY id').run(id, desde)
+      db.prepare('INSERT INTO frascos (empresa_id, nombre, forma, costo, valor_extra, stock) SELECT ?, nombre, forma, costo, valor_extra, 0 FROM frascos WHERE empresa_id = ? ORDER BY id').run(id, desde)
+      const pct = new Map<number, number>()
+      for (const p of db.prepare('SELECT id, valor, nombre FROM porcentajes WHERE empresa_id = ?').all(desde) as { id: number; valor: number; nombre: string }[]) {
+        pct.set(p.id, Number(db.prepare('INSERT INTO porcentajes (empresa_id, valor, nombre) VALUES (?, ?, ?)').run(id, p.valor, p.nombre).lastInsertRowid))
+      }
+      const tam = new Map<number, number>()
+      for (const t of db.prepare('SELECT id, ml FROM tamanos WHERE empresa_id = ?').all(desde) as { id: number; ml: number }[]) {
+        tam.set(t.id, Number(db.prepare('INSERT INTO tamanos (empresa_id, ml) VALUES (?, ?)').run(id, t.ml).lastInsertRowid))
+      }
+      const precios = db.prepare('SELECT pf.tamano_id AS t, pf.porcentaje_id AS p, pf.precio FROM precios_fragancia pf JOIN tamanos t ON t.id = pf.tamano_id WHERE t.empresa_id = ?').all(desde) as { t: number; p: number; precio: number }[]
+      for (const x of precios) {
+        if (tam.has(x.t) && pct.has(x.p)) db.prepare('INSERT INTO precios_fragancia (tamano_id, porcentaje_id, precio) VALUES (?, ?, ?)').run(tam.get(x.t), pct.get(x.p), x.precio)
+      }
+    }
+    return id
   })()
 }

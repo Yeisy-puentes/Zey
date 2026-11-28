@@ -1,5 +1,5 @@
 // Marco común de todas las pantallas: fondo con manchas, encabezado con logo, menú y usuario.
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { SECCIONES, puedeVer } from '@compartido/permisos'
 import { useSesion } from '@/estado/sesion'
 import { useDrive } from '@/estado/drive'
@@ -43,7 +43,8 @@ function IndicadorDrive(): JSX.Element {
 }
 
 export default function Marco(): JSX.Element {
-  const { sesion, salir, puede } = useSesion()
+  const { sesion, salir, puede, cambiarEmpresa } = useSesion()
+  const navegar = useNavigate()
   const actualizacion = useActualizacion()
   const permisos = sesion?.permisos ?? []
   // El menú solo muestra las secciones que el rol permite.
@@ -77,8 +78,14 @@ export default function Marco(): JSX.Element {
             <IndicadorDrive />
             <label>
               <span className="solo-lector">Empresa activa</span>
-              <select className={estilos.empresa} value={sesion?.empresa.id ?? ''} onChange={() => {}}>
-                {sesion && <option value={sesion.empresa.id}>{sesion.empresa.nombre}</option>}
+              <select className={estilos.empresa} value={sesion?.empresa.id ?? ''} disabled={(sesion?.empresas.length ?? 0) < 2}
+                onChange={async (e) => {
+                  try {
+                    await cambiarEmpresa(Number(e.target.value))
+                    navegar('/')
+                  } catch { /* si perdió el acceso, sigue en la empresa actual */ }
+                }}>
+                {sesion?.empresas.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
               </select>
             </label>
             <div className={estilos.usuario}>

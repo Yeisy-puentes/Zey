@@ -81,7 +81,7 @@ export function calcularInforme(db: Database.Database, E: number, tipo: TipoInfo
     const ant = porColumna(periodo, n, filas(r.anteriorInicio, r.anteriorFin, lineasAnt))
     serie = r.etiquetas.map((etiqueta, i) => ({ etiqueta, valor: act[i], anterior: ant[i] }))
   } else if (tipo === 'porUsuario') {
-    const usuarios = db.prepare('SELECT id, nombre FROM usuarios WHERE empresa_id = ? ORDER BY id').all(E) as { id: number; nombre: string }[]
+    const usuarios = db.prepare('SELECT u.id, u.nombre FROM usuarios u JOIN accesos a ON a.usuario_id = u.id WHERE a.empresa_id = ? ORDER BY u.id').all(E) as { id: number; nombre: string }[]
     const act = agrupar(ventasEntre(db, E, r.inicio, r.fin), (v) => String(v.usuarioId), (v) => v.total)
     const ant = agrupar(ventasEntre(db, E, r.anteriorInicio, r.anteriorFin), (v) => String(v.usuarioId), (v) => v.total)
     serie = usuarios.map((u) => ({ etiqueta: u.nombre.split(/\s+/)[0], valor: act.get(String(u.id)) ?? 0, anterior: ant.get(String(u.id)) ?? 0 }))

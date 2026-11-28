@@ -3,12 +3,16 @@ import { useEffect, useState, type FormEvent } from 'react'
 import type { DatosEmpresa, EmpresaInicio } from '@compartido/tipos'
 import { mensajeDe, pedir, zey } from '@/api'
 import { useSesion } from '@/estado/sesion'
+import { useNavigate } from 'react-router-dom'
+import DialogoNuevaEmpresa from './DialogoNuevaEmpresa'
 
 const CAMPO = { height: 48, borderRadius: 14, border: '1px solid rgba(var(--ov),.16)', background: 'var(--card2)', padding: '0 12px', fontSize: 15, color: 'var(--text)', width: '100%' }
 const COLORES = ['#FFB627', '#4CC9F0', '#F15BB5', '#2EE6A8']
 
 export default function Empresa(): JSX.Element {
-  const { inicio, refrescar } = useSesion()
+  const { inicio, sesion, refrescar, cambiarEmpresa } = useSesion()
+  const navegar = useNavigate()
+  const [nueva, setNueva] = useState(false)
   const [d, setD] = useState<DatosEmpresa | null>(null)
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null)
   const [guardando, setGuardando] = useState(false)
@@ -41,10 +45,16 @@ export default function Empresa(): JSX.Element {
     }
   }
 
-  const otras: EmpresaInicio[] = (inicio?.empresas ?? []).filter((x) => x.id !== d.id)
+  // Solo las empresas a las que esta persona tiene acceso (con su tipo, que viene del inicio).
+  const otras: EmpresaInicio[] = (sesion?.empresas ?? []).filter((x) => x.id !== d.id)
+    .map((x) => ({ ...x, tipo: inicio?.empresas.find((y) => y.id === x.id)?.tipo ?? '', logo: null }))
+  const abrir = async (id: number): Promise<void> => {
+    try { await cambiarEmpresa(id); navegar('/') } catch (e) { setAviso({ ok: false, texto: mensajeDe(e) }) }
+  }
   const inicial = (d.nombre.trim()[0] ?? 'Z').toUpperCase()
 
   return (
+    <>
     <form onSubmit={guardar} className="tarjeta aparece" style={{ padding: 22, display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 14 }}>
       <div style={{ gridColumn: '1/-1', display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', padding: 14, borderRadius: 18, background: 'rgba(var(--ov),.05)' }}>
         <div style={{ width: 84, height: 84, borderRadius: 22, border: '2px dashed rgba(var(--ov),.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: d.logo ? '#FFFFFF' : 'var(--card2)' }}>
@@ -88,17 +98,25 @@ export default function Empresa(): JSX.Element {
 
       <div style={{ gridColumn: '1/-1', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <h3 style={{ margin: '8px 0 0', fontSize: 16, fontWeight: 800 }}>Otras empresas en esta app</h3>
+        <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>Cada empresa tiene sus propios productos, ventas, usuarios y tema. Cambias de una a otra en el encabezado.</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-          {otras.length === 0 && <span style={{ fontSize: 14, color: 'var(--muted)' }}>Por ahora solo está esta empresa.</span>}
+          {otras.length === 0 && <span style={{ fontSize: 14, color: 'var(--muted)' }}>Por ahora solo estás en esta empresa.</span>}
           {otras.map((e, i) => (
-            <span key={e.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 44, padding: '0 14px', borderRadius: 14, background: COLORES[i % COLORES.length], color: '#14112B', fontWeight: 800, fontSize: 14 }}>{e.nombre} · {e.tipo}</span>
+            <button key={e.id} type="button" onClick={() => abrir(e.id)} title={`Abrir ${e.nombre}`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, height: 44, padding: '0 14px', borderRadius: 14, border: 0, background: COLORES[i % COLORES.length], color: '#14112B', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}>
+              {e.nombre}{e.tipo ? ` · ${e.tipo}` : ''} <span aria-hidden="true">→</span>
+            </button>
           ))}
-          <button type="button" disabled title="Varias empresas en la misma app llegan con el multiempresa completo"
-            style={{ height: 44, padding: '0 16px', borderRadius: 14, border: '2px dashed rgba(var(--ov),.3)', background: 'transparent', color: 'var(--text)', fontWeight: 800, fontSize: 14, opacity: 0.55 }}>
+          <button type="button" onClick={() => setNueva(true)}
+            style={{ height: 44, padding: '0 16px', borderRadius: 14, border: '2px dashed rgba(var(--ov),.3)', background: 'transparent', color: 'var(--text)', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}>
             + Agregar empresa
           </button>
         </div>
       </div>
     </form>
+    {/* Fuera del formulario de la empresa: un formulario no puede ir dentro de otro */}
+    <DialogoNuevaEmpresa abierto={nueva} actual={d.nombre} onCerrar={() => setNueva(false)}
+      onCreada={async (nombre) => { setNueva(false); await refrescar(); setAviso({ ok: true, texto: `${nombre} quedó creada. Ábrela en el encabezado o en la lista.` }) }} />
+    </>
   )
 }

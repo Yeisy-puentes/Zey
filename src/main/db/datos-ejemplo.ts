@@ -97,6 +97,7 @@ export function cargarDatosDeEjemplo(db: Database.Database): void {
     }
     // Usuario inicial sin contraseña utilizable: el asistente de la Etapa 2 le asigna una.
     db.prepare("INSERT INTO usuarios (id, empresa_id, rol_id, nombre, usuario, clave_hash) VALUES (1, 1, 1, 'Administración', 'admin', '!')").run()
+    db.prepare('INSERT INTO accesos (usuario_id, empresa_id, rol_id) VALUES (1, 1, 1)').run()
 
     const catIds = new Map<string, number | bigint>()
     const insCat = db.prepare('INSERT INTO categorias (empresa_id, nombre, color) VALUES (1, ?, ?)')
@@ -135,7 +136,7 @@ export function cargarDatosDeEjemplo(db: Database.Database): void {
 
     // Empleados de ejemplo: la administración vende con el usuario inicial; los demás se enlazan al crear sus usuarios.
     const insEmp = db.prepare('INSERT INTO empleados (empresa_id, usuario_id, nombre, cargo, salario_mensual, comision_pct) VALUES (1, ?, ?, ?, ?, ?)')
-    insEmp.run(1, 'Administración', 'Administradora', 2400000, 0)
+    insEmp.run(1, 'Administración', 'Administración', 2400000, 0)
     insEmp.run(null, 'Asesora de ventas', 'Asesora de ventas', 1600000, 3)
     insEmp.run(null, 'Auxiliar de bodega', 'Auxiliar de bodega', 1500000, 0)
   })()

@@ -73,6 +73,20 @@ export default function CopiasDrive(): JSX.Element {
     try { await pedir(zey.drive.opcion(clave, valor)); await recargar() } catch (e) { setAviso({ ok: false, texto: mensajeDe(e) }) }
   }
 
+  // Las copias incluyen todas las empresas de este computador: solo quien administra todas las maneja.
+  if (estado.administrable === false) {
+    return (
+      <section className="tarjeta aparece" style={{ padding: 24, gap: 10 }}>
+        <h2 className="grotesca" style={{ margin: 0, fontSize: 26 }}>Copias en Google Drive</h2>
+        <p style={{ margin: 0, color: 'var(--muted)', fontSize: 15 }}>
+          Las copias guardan todas las empresas de este computador, así que solo las maneja quien administra todas.
+          {estado.correo ? ` Están conectadas a ${estado.correo}` : ' Todavía no están conectadas'}
+          {estado.ultima ? ` y la última se hizo ${cuandoCopia(deTextoSqlite(estado.ultima), new Date()).toLowerCase()}.` : '.'}
+        </p>
+      </section>
+    )
+  }
+
   if (!estado.correo) {
     return (
       <section className="tarjeta aparece" style={{ padding: 24, gap: 16 }}>
@@ -81,7 +95,7 @@ export default function CopiasDrive(): JSX.Element {
           <div style={{ flex: 1, minWidth: 220 }}>
             <h2 className="grotesca" style={{ margin: 0, fontSize: 26 }}>Conecta Google Drive</h2>
             <div style={{ fontSize: 14, color: 'var(--muted)', marginTop: 4 }}>
-              Las copias se guardan en la cuenta de Google de tu empresa, en la carpeta {estado.carpeta}. Zey solo puede ver los archivos que ella misma crea.
+              Las copias se guardan en la cuenta de Google de tu empresa, en la carpeta {estado.carpeta}, e incluyen todas las empresas de este computador. Zey solo puede ver los archivos que ella misma crea.
             </div>
           </div>
           <button type="button" onClick={conectar} disabled={conectando}

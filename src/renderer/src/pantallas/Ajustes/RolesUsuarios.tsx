@@ -1,6 +1,6 @@
 // Ajustes · Roles y usuarios: roles con 9 permisos y usuarios con su rol.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import type { Rol, Usuario } from '@compartido/tipos'
+import type { Rol, Usuario, UsuarioDisponible } from '@compartido/tipos'
 import { NOMBRE_PERMISO, PERMISOS } from '@compartido/permisos'
 import { mensajeDe, pedir, zey } from '@/api'
 import { useSesion } from '@/estado/sesion'
@@ -115,7 +115,7 @@ export default function RolesUsuarios(): JSX.Element {
               </label>
               <button type="button" onClick={() => setDialogo({ tipo: 'clave', usuario: u })} className="boton boton-borde" style={{ height: 42, fontSize: 13 }}>Contraseña</button>
               {!yo && (
-                <button type="button" onClick={() => accion(() => pedir(zey.usuarios.cambiarActivo(u.id, !u.activo)), u.activo ? `${u.nombre} ya no podrá entrar.` : `${u.nombre} puede volver a entrar.`)}
+                <button type="button" onClick={() => accion(() => pedir(zey.usuarios.cambiarActivo(u.id, !u.activo)), u.activo ? `${u.nombre} ya no podrá entrar a esta empresa.` : `${u.nombre} puede volver a entrar a esta empresa.`)}
                   className="boton boton-borde" style={{ height: 42, fontSize: 13 }}>
                   {u.activo ? 'Desactivar' : 'Activar'}
                 </button>
@@ -148,15 +148,29 @@ function DialogoUsuario({ estado, roles, onCerrar, onListo }: {
   const [clave, setClave] = useState('')
   const [rolId, setRolId] = useState('')
   const [error, setError] = useState('')
+  // Personas que ya usan Zey en otra empresa que tú administras (se les da acceso con su misma contraseña)
+  const [disponibles, setDisponibles] = useState<UsuarioDisponible[]>([])
+  const [existente, setExistente] = useState(false)
+  const [personaId, setPersonaId] = useState('')
 
   useEffect(() => {
     if (!estado) return
-    setNombre(''); setUsuario(''); setClave(''); setError('')
+    setNombre(''); setUsuario(''); setClave(''); setError(''); setExistente(false)
     setRolId(String(roles.find((r) => r.nombre === 'Vendedor')?.id ?? roles[0]?.id ?? ''))
+    if (estado.tipo === 'nuevo') {
+      pedir(zey.usuarios.disponibles()).then((d) => { setDisponibles(d); setPersonaId(String(d[0]?.id ?? '')) }).catch(() => setDisponibles([]))
+    }
   }, [estado, roles])
 
   const enviar = async (e: FormEvent): Promise<void> => {
     e.preventDefault()
+    if (estado?.tipo === 'nuevo' && existente) {
+      try {
+        const u = await pedir(zey.usuarios.darAcceso(Number(personaId), Number(rolId)))
+        onListo(`${u.nombre} ya puede entrar a esta empresa con su misma contraseña.`)
+      } catch (err) { setError(mensajeDe(err)) }
+      return
+    }
     if (clave.length < 6) { setError('La contraseña debe tener al menos 6 caracteres.'); return }
     try {
       if (estado?.tipo === 'clave') {
@@ -174,7 +188,31 @@ function DialogoUsuario({ estado, roles, onCerrar, onListo }: {
     <Dialogo abierto={!!estado} titulo={titulo} onCerrar={onCerrar} estiloPanel={{ maxWidth: 480 }}>
       <form onSubmit={enviar} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} noValidate>
         <h2 className="grotesca" style={{ margin: 0, fontSize: 24 }}>{titulo}</h2>
-        {estado?.tipo === 'nuevo' && (
+        {estado?.tipo === 'nuevo' && disponibles.length > 0 && (
+          <div role="group" aria-label="Quién es" style={{ display: 'flex', gap: 4, padding: 4, borderRadius: 999, background: 'rgba(var(--ov),.06)' }}>
+            {[['Persona nueva', false], ['Ya usa Zey en otra empresa', true]].map(([t, v]) => (
+              <button key={String(t)} type="button" aria-pressed={existente === v} onClick={() => { setExistente(v as boolean); setError('') }}
+                style={{ flex: 1, height: 38, borderRadius: 999, border: 0, fontWeight: 800, fontSize: 13, cursor: 'pointer', background: existente === v ? '#FFB627' : 'transparent', color: existente === v ? '#14112B' : 'var(--text)' }}>
+                {t as string}
+              </button>
+            ))}
+          </div>
+        )}
+        {estado?.tipo === 'nuevo' && existente && (
+          <>
+            <label className="etiqueta-campo">Persona
+              <select value={personaId} onChange={(e) => setPersonaId(e.target.value)} style={CAMPO}>
+                {disponibles.map((u) => <option key={u.id} value={u.id}>{u.nombre} ({u.usuario}) · {u.empresas}</option>)}
+              </select>
+            </label>
+            <label className="etiqueta-campo">Rol en esta empresa
+              <select value={rolId} onChange={(e) => setRolId(e.target.value)} style={CAMPO}>
+                {roles.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+              </select>
+            </label>
+          </>
+        )}
+        {estado?.tipo === 'nuevo' && !existente && (
           <>
             <label className="etiqueta-campo">Nombre<input value={nombre} onChange={(e) => setNombre(e.target.value)} style={CAMPO} autoFocus /></label>
             <label className="etiqueta-campo">Usuario<input value={usuario} onChange={(e) => setUsuario(e.target.value)} placeholder="nombre.apellido" autoComplete="off" style={CAMPO} /></label>
@@ -185,14 +223,16 @@ function DialogoUsuario({ estado, roles, onCerrar, onListo }: {
             </label>
           </>
         )}
-        <label className="etiqueta-campo">Contraseña (mínimo 6 caracteres)
-          <input type="password" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="new-password" style={CAMPO} autoFocus={estado?.tipo === 'clave'} />
-        </label>
+        {!existente && (
+          <label className="etiqueta-campo">Contraseña (mínimo 6 caracteres)
+            <input type="password" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="new-password" style={CAMPO} autoFocus={estado?.tipo === 'clave'} />
+          </label>
+        )}
         {error && <div role="alert" className="aviso-error">{error}</div>}
         <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
           <button type="button" onClick={onCerrar} style={{ flex: 1, height: 48, borderRadius: 14, border: '1px solid rgba(var(--ov),.2)', background: 'transparent', color: 'var(--text)', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}>Cancelar</button>
           <button type="submit" style={{ flex: 1, height: 48, borderRadius: 14, border: 0, background: '#2EE6A8', color: '#14112B', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}>
-            {estado?.tipo === 'clave' ? 'Cambiar contraseña' : 'Crear usuario'}
+            {estado?.tipo === 'clave' ? 'Cambiar contraseña' : existente ? 'Dar acceso' : 'Crear usuario'}
           </button>
         </div>
       </form>

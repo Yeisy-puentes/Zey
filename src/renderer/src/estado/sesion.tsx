@@ -13,6 +13,8 @@ interface ContextoSesion {
   entrar: (empresaId: number, usuario: string, clave: string) => Promise<void>
   completarAsistente: (d: DatosAsistente) => Promise<void>
   salir: () => Promise<void>
+  /** Pasa a otra empresa a la que la persona tiene acceso (sin pedir la contraseña otra vez). */
+  cambiarEmpresa: (empresaId: number) => Promise<void>
   /** Vuelve a leer la sesión (por ejemplo, si cambiaron los permisos del propio rol o el nombre de la empresa). */
   refrescar: () => Promise<void>
 }
@@ -53,6 +55,9 @@ export function ProveedorSesion({ children }: { children: ReactNode }): JSX.Elem
       const s = await pedir(zey.asistente.completar(d))
       await cargar()
       setSesion(s)
+    },
+    cambiarEmpresa: async (empresaId) => {
+      setSesion(await pedir(zey.sesion.cambiarEmpresa(empresaId)))
     },
     salir: async () => {
       await pedir(zey.sesion.salir())

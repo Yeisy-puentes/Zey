@@ -134,6 +134,8 @@ export interface Sesion {
   empresa: { id: number; nombre: string }
   rol: string
   permisos: string[]
+  /** Empresas a las que esta persona puede entrar (para el selector del encabezado). */
+  empresas: { id: number; nombre: string }[]
 }
 
 export interface EstadoInicio {
@@ -313,6 +315,8 @@ export interface EstadoDrive {
   ultima: string | null
   enCurso: boolean
   ultimoError: string | null
+  /** Las copias incluyen todas las empresas: solo quien administra todas puede manejarlas. */
+  administrable?: boolean
 }
 
 export interface CopiaDrive {
@@ -376,4 +380,23 @@ export interface PagoNomina {
   neto: number
   medio: string
   fecha: string
+}
+
+// ── Multiempresa ──
+
+export interface DatosNuevaEmpresa {
+  nombre: string
+  tipo: string
+  /** Copiar las categorías de la empresa actual. */
+  copiarCategorias: boolean
+  /** Copiar esencias, porcentajes, tamaños, precios y frascos de la empresa actual. */
+  copiarFragancias: boolean
+}
+
+/** Usuario de otra empresa al que se le puede dar acceso a esta. */
+export interface UsuarioDisponible {
+  id: number
+  nombre: string
+  usuario: string
+  empresas: string
 }

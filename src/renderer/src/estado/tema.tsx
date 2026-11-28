@@ -29,14 +29,14 @@ export function aplicarTema(t: NombreTema): void {
   raiz.classList.add(`t-${t}`)
 }
 
-/** El tema inicial viene del estado de inicio (antes de entrar) y se relee al iniciar sesión. */
-export function ProveedorTema({ inicial, conSesion, children }: { inicial: NombreTema; conSesion: boolean; children: ReactNode }): JSX.Element {
+/** El tema inicial viene del estado de inicio (antes de entrar). `claveSesion` cambia al entrar, salir o cambiar de empresa: cada empresa tiene su tema. */
+export function ProveedorTema({ inicial, claveSesion, children }: { inicial: NombreTema; claveSesion: string; children: ReactNode }): JSX.Element {
   const [tema, setTema] = useState<NombreTema>(inicial)
 
   useEffect(() => { setTema(inicial); aplicarTema(inicial) }, [inicial])
 
   useEffect(() => {
-    if (!conSesion) return
+    if (!claveSesion) return
     pedir(zey.configuracion.leer('tema'))
       .then((v) => {
         const t = VALIDOS.includes(v as NombreTema) ? (v as NombreTema) : 'morado'
@@ -44,7 +44,7 @@ export function ProveedorTema({ inicial, conSesion, children }: { inicial: Nombr
         aplicarTema(t)
       })
       .catch(() => {})
-  }, [conSesion])
+  }, [claveSesion])
 
   const cambiarTema = useCallback(async (t: NombreTema) => {
     setTema(t)

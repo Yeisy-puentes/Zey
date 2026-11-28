@@ -34,7 +34,7 @@ export function guardarEmpleado(db: Database.Database, E: number, d: Omit<Emplea
   if (!d.nombre.trim()) throw new Error('Escribe el nombre del empleado.')
   if (!Number.isInteger(d.salarioMensual) || d.salarioMensual <= 0) throw new Error('El salario mensual debe ser mayor que cero.')
   if (!Number.isFinite(d.comisionPct) || d.comisionPct < 0 || d.comisionPct > 50) throw new Error('La comisión debe estar entre 0 y 50 %.')
-  if (d.usuarioId && !db.prepare('SELECT 1 FROM usuarios WHERE id = ? AND empresa_id = ?').get(d.usuarioId, E)) throw new Error('Ese usuario no existe.')
+  if (d.usuarioId && !db.prepare('SELECT 1 FROM accesos WHERE usuario_id = ? AND empresa_id = ?').get(d.usuarioId, E)) throw new Error('Ese usuario no tiene acceso a esta empresa.')
   if (d.usuarioId && db.prepare('SELECT 1 FROM empleados WHERE usuario_id = ? AND empresa_id = ? AND id IS NOT ?').get(d.usuarioId, E, d.id ?? null)) {
     throw new Error('Ese usuario ya está asignado a otro empleado.')
   }
