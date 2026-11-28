@@ -17,9 +17,9 @@ jobs:
         os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -37,13 +37,21 @@ jobs:
           MAIN_VITE_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
 
       - name: Armar instaladores y publicarlos
-        run: npx electron-builder --publish always --config.publish.owner=${{ github.repository_owner }} --config.publish.repo=${{ github.event.repository.name }}
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Firma en Mac (opcional): si no hay certificado, se arma sin firmar.
-          CSC_LINK: ${{ secrets.MAC_CERTIFICADO }}
-          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTIFICADO_CLAVE }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_CLAVE_APP }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_EQUIPO }}
-          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.MAC_CERTIFICADO != '' }}
+          MAC_CERTIFICADO: ${{ secrets.MAC_CERTIFICADO }}
+          MAC_CERTIFICADO_CLAVE: ${{ secrets.MAC_CERTIFICADO_CLAVE }}
+          APPLE_ID_SECRETO: ${{ secrets.APPLE_ID }}
+          APPLE_CLAVE_APP: ${{ secrets.APPLE_CLAVE_APP }}
+          APPLE_EQUIPO: ${{ secrets.APPLE_EQUIPO }}
+        run: |
+          # La firma de Mac solo se activa si hay certificado. Si las variables de firma existen vacías,
+          # electron-builder las toma como una ruta y falla ("not a file"), así que solo se definen cuando hay valor.
+          if [ -n "$MAC_CERTIFICADO" ]; then
+            export CSC_LINK="$MAC_CERTIFICADO" CSC_KEY_PASSWORD="$MAC_CERTIFICADO_CLAVE"
+            export APPLE_ID="$APPLE_ID_SECRETO" APPLE_APP_SPECIFIC_PASSWORD="$APPLE_CLAVE_APP" APPLE_TEAM_ID="$APPLE_EQUIPO"
+          else
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+          fi
+          npx electron-builder --publish always --config.publish.owner=${{ github.repository_owner }} --config.publish.repo=${{ github.event.repository.name }}
