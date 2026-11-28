@@ -1,0 +1,38 @@
+.raiz { position: relative; min-height: 100vh; background: var(--bg); color: var(--text); overflow: hidden; transition: background .5s; }
+
+.fondo { position: absolute; inset: 0; pointer-events: none; }
+.mancha1, .mancha2, .mancha3 { position: absolute; border-radius: 50%; }
+.mancha1 { width: 520px; height: 520px; left: -120px; top: -160px; background: radial-gradient(circle, var(--b1), transparent 70%); animation: drift 18s ease-in-out infinite; }
+.mancha2 { width: 460px; height: 460px; right: -100px; top: 120px; background: radial-gradient(circle, var(--b2), transparent 70%); animation: drift 22s ease-in-out infinite reverse; }
+.mancha3 { width: 520px; height: 520px; left: 35%; bottom: -260px; background: radial-gradient(circle, var(--b3), transparent 70%); animation: drift 26s ease-in-out infinite; }
+
+.contenido { position: relative; display: flex; flex-direction: column; min-height: 100vh; }
+
+.encabezado { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 18px 32px; }
+.marca { display: flex; align-items: center; gap: 10px; }
+.cajaLogo {
+  width: 42px; height: 42px; border-radius: 14px; background: var(--card2); border: 1px solid rgba(var(--ov), .14);
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(47, 107, 255, .35);
+}
+/* El prototipo dibuja la Z al abrir; con el logo oficial (imagen) se revela de izquierda a derecha. */
+.logo { width: 30px; height: 30px; animation: revelar 1.6s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes revelar { from { clip-path: inset(0 100% 0 0); opacity: .2 } to { clip-path: inset(0 0 0 0); opacity: 1 } }
+.nombre { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px; letter-spacing: -.02em; }
+
+.menu {
+  display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(var(--ov), .07);
+  border: 1px solid rgba(var(--ov), .1); font-size: 14px; font-weight: 600;
+}
+.opcion, .activa { padding: 10px 16px; border-radius: 999px; }
+.activa { background: #FFB627; color: #14112B; text-decoration: none; }
+.activa:hover { opacity: 1; }
+
+.derecha { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.drive {
+  display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px;
+  background: rgba(var(--ov), .07); color: var(--muted); font-size: 13px; font-weight: 600;
+}
+.empresa {
+  height: 42px; border-radius: 999px; border: 1px solid rgba(var(--ov), .16); background: var(--card); color: var(--text);
+  padding: 0 14px; font-size: 14px;
+}

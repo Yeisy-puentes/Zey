@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Panel principal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.t-morado{--bg:#14112B;--card:#201C3D;--card2:#2A2550;--text:#FFFFFF;--muted:#C9C4E6;--ov:255,255,255;--accent:#9B5DE5;--b1:rgba(155,93,229,.55);--b2:rgba(46,230,168,.32);--b3:rgba(255,107,107,.35);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#2EE6A8}
+.t-electrico{--bg:#060B22;--card:#0E1838;--card2:#15234D;--text:#FFFFFF;--muted:#BCC8EC;--ov:255,255,255;--accent:#2F6BFF;--b1:rgba(47,107,255,.6);--b2:rgba(76,201,240,.35);--b3:rgba(110,80,255,.32);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#6FB1FF}
+.t-oceano{--bg:#03202D;--card:#082F41;--card2:#0D3A50;--text:#FFFFFF;--muted:#B6D6E2;--ov:255,255,255;--accent:#0B8C99;--b1:rgba(14,165,178,.55);--b2:rgba(46,230,168,.3);--b3:rgba(76,201,240,.3);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#5EEAD4}
+.t-energia{--bg:#0A1636;--card:#12224D;--card2:#192D5F;--text:#FFFFFF;--muted:#C2CCEA;--ov:255,255,255;--accent:#2F6BFF;--b1:rgba(47,107,255,.55);--b2:rgba(255,182,39,.35);--b3:rgba(255,107,107,.38);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#FFB627}
+.t-claro{--bg:#EDF2FA;--card:#FFFFFF;--card2:#F5F8FD;--text:#10213A;--muted:#46546E;--ov:16,33,58;--accent:#2F6BFF;--b1:rgba(47,107,255,.2);--b2:rgba(46,230,168,.2);--b3:rgba(255,182,39,.2);--okt:#0D6E4C;--warnt:#7A5000;--badt:#A82828;--link:#1F5FD6}
+body{margin:0;font-family:'DM Sans',system-ui,sans-serif;color:var(--text);background:var(--bg)}
+a{color:var(--link)}a:hover{opacity:.8}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #FFB627;outline-offset:2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fill{from{transform:translateY(100%)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(60px,-40px) scale(1.1)}66%{transform:translate(-40px,30px) scale(.95)}}
+@keyframes bubble{0%{transform:translateY(0);opacity:0}20%{opacity:.8}100%{transform:translateY(-120px);opacity:0}}
+@keyframes ticker{to{transform:translateX(-50%)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,.6)}50%{box-shadow:0 0 0 12px rgba(255,107,107,0)}}
+@keyframes draw{from{stroke-dashoffset:600}}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}
+.tank{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}.tank:hover{transform:translateY(-8px) rotate(-1.5deg);box-shadow:0 20px 40px rgba(0,0,0,.35)}
+.pill{color:var(--muted);text-decoration:none;transition:background .2s,transform .2s}.pill:hover{background:rgba(var(--ov),.12);transform:translateY(-2px);color:var(--text)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="position:relative;min-height:100vh;background:var(--bg);color:var(--text);overflow:hidden;transition:background .5s">
+  <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none">
+    <div style="position:absolute;width:520px;height:520px;border-radius:50%;left:-120px;top:-160px;background:radial-gradient(circle,var(--b1),transparent 70%);animation:drift 18s ease-in-out infinite"></div>
+    <div style="position:absolute;width:460px;height:460px;border-radius:50%;right:-100px;top:120px;background:radial-gradient(circle,var(--b2),transparent 70%);animation:drift 22s ease-in-out infinite reverse"></div>
+    <div style="position:absolute;width:520px;height:520px;border-radius:50%;left:35%;bottom:-260px;background:radial-gradient(circle,var(--b3),transparent 70%);animation:drift 26s ease-in-out infinite"></div>
+  </div>
+
+  <div style="position:relative;display:flex;flex-direction:column;min-height:100vh">
+    <header style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:18px 32px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:42px;height:42px;border-radius:14px;background:var(--card2);border:1px solid rgba(var(--ov),.14);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(47,107,255,.35)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="zg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F6BFF"></stop><stop offset="1" stop-color="#2EE6A8"></stop></linearGradient></defs><path d="M5 5.5h13.5L5.5 18.5H19" stroke="url(#zg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:60;animation:draw 1.6s cubic-bezier(.2,.8,.2,1) both"></path></svg></div>
+        <div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:24px;letter-spacing:-.02em">Zey</div>
+      </div>
+      <nav aria-label="Secciones" style="display:flex;flex-wrap:wrap;gap:4px;padding:5px;border-radius:999px;background:rgba(var(--ov),.07);border:1px solid rgba(var(--ov),.1);font-size:14px;font-weight:600">
+        <a href="Main.dc.html" aria-current="page" style="padding:10px 16px;border-radius:999px;background:#FFB627;color:#14112B;text-decoration:none">Panel</a>
+        <a class="pill" href="Productos.dc.html" style="padding:10px 16px;border-radius:999px">Productos</a>
+        <a class="pill" href="Venta.dc.html" style="padding:10px 16px;border-radius:999px">Vender</a>
+        <a class="pill" href="Fragancias.dc.html" style="padding:10px 16px;border-radius:999px">Fragancias</a>
+        <a class="pill" href="Compras.dc.html" style="padding:10px 16px;border-radius:999px">Compras</a>
+        <a class="pill" href="Informes.dc.html" style="padding:10px 16px;border-radius:999px">Informes</a>
+        <a class="pill" href="Nomina.dc.html" style="padding:10px 16px;border-radius:999px">Nómina</a>
+        <a class="pill" href="Ajustes.dc.html" style="padding:10px 16px;border-radius:999px">Ajustes</a>
+      </nav>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(46,230,168,.14);color:var(--okt);font-size:13px;font-weight:600">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="animation:spin 2s linear infinite"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v5h-5"></path></svg>Sincronizando con Drive
+        </div>
+        <label><span style="position:absolute;left:-9999px">Empresa activa</span>
+          <select style="height:42px;border-radius:999px;border:1px solid rgba(var(--ov),.16);background:var(--card);color:var(--text);padding:0 14px;font:inherit;font-size:14px"><option>[EMPRESA 1]</option><option>[EMPRESA 2]</option></select></label>
+      </div>
+    </header>
+
+    <div aria-hidden="true" style="overflow:hidden;white-space:nowrap;border-top:1px solid rgba(var(--ov),.08);border-bottom:1px solid rgba(var(--ov),.08);background:rgba(var(--ov),.04)">
+      <div style="display:inline-flex;gap:40px;padding:10px 0;animation:ticker 30s linear infinite;font-size:14px;font-weight:600">
+        <sc-for list="{{tick}}" as="t" hint-placeholder-count="10"><span style="display:inline-flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:50%;background:{{t.c}}"></span>{{t.text}}</span></sc-for>
+      </div>
+    </div>
+
+    <main style="flex:1;width:100%;max-width:1400px;margin:0 auto;padding:28px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px">
+        <div style="animation:rise .7s cubic-bezier(.2,.8,.2,1) both">
+          <h1 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:46px;letter-spacing:-.035em;line-height:1.05">Hola, [NOMBRE]. <span style="color:#FFB627">Tu bodega está viva.</span></h1>
+          <sc-if value="{{even}}" hint-placeholder-val="{{ true }}"><p style="margin:10px 0 0;color:var(--muted);font-size:17px;animation:rise .5s both">{{msg}}</p></sc-if>
+          <sc-if value="{{odd}}" hint-placeholder-val="{{ false }}"><p style="margin:10px 0 0;color:var(--muted);font-size:17px;animation:rise .5s both">{{msg}}</p></sc-if>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <span style="display:flex;align-items:center;gap:8px;padding:11px 16px;border-radius:999px;background:rgba(255,107,107,.16);color:var(--badt);font-weight:700;font-size:14px"><span aria-hidden="true" style="width:10px;height:10px;border-radius:50%;background:#FF6B6B;animation:glow 1.4s infinite"></span>2 agotados</span>
+          <a href="Venta.dc.html" style="display:flex;align-items:center;gap:8px;padding:11px 20px;border-radius:999px;background:#2EE6A8;color:#14112B;font-weight:800;font-size:15px;text-decoration:none;box-shadow:0 10px 30px rgba(46,230,168,.35)">+ Nueva venta</a>
+        </div>
+      </div>
+
+      <section aria-label="Bodega" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px">
+        <sc-for list="{{tanks}}" as="s" hint-placeholder-count="6">
+          <button type="button" class="tank" onClick="{{s.pick}}" aria-pressed="{{s.on}}" aria-label="{{s.aria}}" style="border:2px solid {{s.ring}};background:var(--card);border-radius:22px;padding:14px;cursor:pointer;font:inherit;color:var(--text);text-align:left;display:flex;flex-direction:column;gap:12px;animation:rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:{{s.delay}}">
+            <div style="position:relative;height:170px;border-radius:16px;overflow:hidden;background:{{s.color}}">
+              <div style="position:absolute;inset:0;animation:fill 1.6s cubic-bezier(.2,.8,.2,1) both;animation-delay:{{s.delay}}">
+                <div style="position:absolute;width:420px;height:420px;left:50%;margin-left:-210px;bottom:{{s.pct}};border-radius:42%;background:var(--card2);opacity:.6;animation:spin 9s linear infinite"></div>
+                <div style="position:absolute;width:420px;height:420px;left:50%;margin-left:-210px;bottom:{{s.pct2}};border-radius:40%;background:var(--card);animation:spin 6s linear infinite"></div>
+              </div>
+              <span aria-hidden="true" style="position:absolute;bottom:8px;left:22%;width:8px;height:8px;border-radius:50%;background:rgba(var(--ov),.7);animation:bubble 3s ease-in infinite;animation-delay:{{s.delay}}"></span>
+              <span aria-hidden="true" style="position:absolute;bottom:4px;left:62%;width:6px;height:6px;border-radius:50%;background:rgba(var(--ov),.7);animation:bubble 3.8s ease-in 1.2s infinite"></span>
+              <div style="position:absolute;top:10px;left:12px;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:26px;text-shadow:0 2px 10px rgba(0,0,0,.4)">{{s.pct}}</div>
+            </div>
+            <div><div style="font-weight:700;font-size:16px">{{s.name}}</div><div style="font-size:13px;color:var(--muted)">{{s.count}} referencias</div></div>
+          </button>
+        </sc-for>
+      </section>
+
+      <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch">
+        <section style="flex:999 1 520px;min-width:0;background:var(--card);border:1px solid rgba(var(--ov),.08);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:800;display:flex;align-items:center;gap:10px"><span aria-hidden="true" style="width:14px;height:14px;border-radius:5px;background:{{sel.color}}"></span>{{sel.name}}</h2>
+            <a href="Productos.dc.html" style="font-weight:700;font-size:14px">Ver todo el estante</a>
+          </div>
+          <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px">
+            <sc-for list="{{items}}" as="p" hint-placeholder-count="4">
+              <li style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) auto;align-items:center;gap:14px;animation:rise .5s both;animation-delay:{{p.delay}}">
+                <div style="min-width:0"><div style="font-weight:600;font-size:15px">{{p.name}}</div><div style="font-size:12px;color:var(--muted)">{{p.code}}</div></div>
+                <div aria-hidden="true" style="height:14px;border-radius:999px;background:rgba(var(--ov),.08);overflow:hidden"><div style="height:100%;width:{{p.w}};background:{{p.color}};border-radius:999px;box-shadow:0 0 14px {{p.color}};transition:width .8s cubic-bezier(.2,.8,.2,1)"></div></div>
+                <div style="min-width:100px;text-align:right;font-size:14px;font-weight:700;color:{{p.text}}">{{p.label}}</div>
+              </li>
+            </sc-for>
+          </ul>
+        </section>
+
+        <section style="flex:1 1 320px;max-width:440px;background:#FFB627;color:#14112B;border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:8px;animation:rise .7s .2s both">
+          <div style="font-size:14px;font-weight:700">Ventas de hoy · ejemplo</div>
+          <div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:48px;letter-spacing:-.04em;font-variant-numeric:tabular-nums">{{money}}</div>
+          <div style="font-size:14px;font-weight:700">{{tickets}} ventas</div>
+          <svg role="img" aria-label="Línea de ventas por hora de hoy, en subida" viewBox="0 0 300 90" style="width:100%;height:96px;margin-top:auto">
+            <path d="M0 80 C30 70 45 76 70 60 S110 30 140 44 S190 10 220 26 S270 8 300 4" fill="none" stroke="#14112B" stroke-width="5" stroke-linecap="round" style="stroke-dasharray:600;animation:draw 2.2s cubic-bezier(.2,.8,.2,1) both"></path>
+            <circle cx="300" cy="4" r="6" fill="#14112B" style="animation:glow 1.5s infinite"></circle>
+          </svg>
+        </section>
+
+        <section style="flex:1 1 300px;max-width:420px;background:var(--card);border:1px solid rgba(var(--ov),.08);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:12px">
+          <h2 style="margin:0;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px"><span aria-hidden="true" style="width:9px;height:9px;border-radius:50%;background:#2EE6A8;animation:glow 1.6s infinite"></span>En vivo</h2>
+          <ul aria-live="polite" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px">
+            <sc-for list="{{feed}}" as="f" hint-placeholder-count="4">
+              <li style="display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;background:rgba(var(--ov),.05);animation:pop .45s cubic-bezier(.2,.8,.2,1) both">
+                <span aria-hidden="true" style="width:38px;height:38px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;background:{{f.bg}};color:#14112B">{{f.sign}}</span>
+                <div style="min-width:0"><div style="font-size:14px;font-weight:600">{{f.text}}</div><div style="font-size:12px;color:var(--muted)">{{f.time}}</div></div>
+              </li>
+            </sc-for>
+          </ul>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["morado","electrico","oceano","energia","claro"],"default":"morado"},"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  zeyTheme() {
+    if (!this._zi) { this._zi = 1; const rd = () => { try { return localStorage.getItem('zey-theme'); } catch (e) { return null; } }; this._zt = rd(); this._zl = () => { this._zt = rd(); this.forceUpdate(); }; try { window.addEventListener('storage', this._zl); } catch (e) {} }
+    return 't-' + (this.props.tema || this._zt || 'morado');
+  }
+  constructor(p) { super(p); this.state = { sel: 2, t: 0, n: 0 }; }
+  componentDidMount() {
+    const start = Date.now();
+    const tick = () => { const t = Math.min(1, (Date.now() - start) / 1800); this.setState({ t }); if (t < 1) this.raf = requestAnimationFrame(tick); };
+    this.raf = requestAnimationFrame(tick);
+    this.iv = setInterval(() => this.setState({ n: this.state.n + 1 }), 3200);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); clearInterval(this.iv); }
+  renderVals() {
+    const C = ['#9B5DE5', '#4CC9F0', '#FF6B6B', '#FFB627', '#2EE6A8', '#F15BB5'];
+    const cats = [
+      ['Fragancias mujer', 74, 86, [['Eau de parfum floral 100 ml', 'PER-0112', 18, 24], ['Eau de toilette frutal 50 ml', 'PER-0130', 4, 20], ['Parfum oriental 90 ml', 'PER-0145', 11, 15], ['Eau de parfum gourmand 30 ml', 'PER-0151', 9, 12]]],
+      ['Fragancias hombre', 52, 64, [['Eau de toilette amaderada 100 ml', 'PER-0210', 7, 18], ['Eau de parfum cítrica 50 ml', 'PER-0224', 12, 16], ['Parfum especiado 100 ml', 'PER-0233', 3, 10], ['After shave 100 ml', 'PER-0240', 14, 20]]],
+      ['Body mist y splash', 21, 48, [['Body mist vainilla 250 ml', 'SPL-0011', 0, 30], ['Splash coco 240 ml', 'SPL-0018', 5, 30], ['Body mist frutos rojos', 'SPL-0024', 8, 25], ['Splash lavanda 240 ml', 'SPL-0031', 2, 20]]],
+      ['Cremas corporales', 63, 40, [['Crema humectante karité', 'CRE-0105', 22, 30], ['Loción corporal vainilla', 'CRE-0112', 9, 24], ['Crema de manos almendra', 'CRE-0120', 30, 40], ['Aceite corporal argán', 'CRE-0128', 6, 12]]],
+      ['Maquillaje', 88, 132, [['Labial mate rojo', 'MAQ-0301', 40, 45], ['Base líquida tono medio', 'MAQ-0315', 26, 30], ['Máscara de pestañas', 'MAQ-0322', 33, 36], ['Polvo compacto', 'MAQ-0330', 19, 24]]],
+      ['Sets de regalo', 34, 22, [['Set perfume + crema', 'SET-0401', 4, 15], ['Kit miniaturas x5', 'SET-0410', 6, 12], ['Estuche navideño', 'SET-0422', 3, 20], ['Set body mist x3', 'SET-0430', 5, 10]]]
+    ];
+    const sel = this.state.sel, n = this.state.n;
+    const ease = 1 - Math.pow(1 - this.state.t, 3);
+    const lvl = (v) => v < 25 ? ['#FF6B6B', 'var(--badt)'] : v < 50 ? ['#FFB627', 'var(--warnt)'] : ['#2EE6A8', 'var(--okt)'];
+    const msgs = ['Maquillaje y Fragancias mujer están bien surtidos.', 'Body mist y splash necesita reposición: va en 21 %.', 'Diciembre se acerca: revisa los sets de regalo.', 'La última copia en Drive se guardó hace 2 minutos.'];
+    const events = [
+      ['−', 'Venta: 1 Eau de parfum floral 100 ml', '#2EE6A8'], ['+', 'Entrada: 24 Crema humectante karité', '#4CC9F0'], ['!', 'Body mist vainilla se agotó', '#FF6B6B'],
+      ['D', 'Copia guardada en Drive', '#FFB627'], ['−', 'Venta: 2 Labial mate rojo', '#2EE6A8'], ['−', 'Venta: 1 Set perfume + crema', '#2EE6A8'], ['+', 'Entrada: 12 Parfum oriental 90 ml', '#4CC9F0']
+    ];
+    const feed = [0, 1, 2, 3].map(k => { const e = events[(n + 3 - k + events.length * 10) % events.length]; return { sign: e[0], text: e[1], bg: e[2], time: k === 0 ? 'Justo ahora' : 'Hace ' + (k * 4) + ' min' }; });
+    const ticks = events.map(e => ({ text: e[1], c: e[2] }));
+    return { themeClass: this.zeyTheme(),
+      even: n % 2 === 0, odd: n % 2 === 1, msg: msgs[n % msgs.length],
+      tick: ticks.concat(ticks),
+      tanks: cats.map((c, i) => ({ name: c[0], count: c[2], pct: c[1] + '%', pct2: (c[1] - 4) + '%', color: C[i], delay: (i * 110) + 'ms', on: i === sel ? 'true' : 'false', ring: i === sel ? C[i] : 'rgba(var(--ov),.08)', aria: c[0] + ', ' + c[1] + ' por ciento lleno', pick: () => this.setState({ sel: i }) })),
+      sel: { name: cats[sel][0], color: C[sel] },
+      items: cats[sel][3].map((it, i) => { const pct = Math.round(it[2] / it[3] * 100); const l = lvl(pct); return { name: it[0], code: it[1], w: Math.max(pct, 3) + '%', color: l[0], text: l[1], label: it[2] === 0 ? 'Agotado' : it[2] + ' en bodega', delay: (i * 90) + 'ms' }; }),
+      money: '$ ' + Math.round(2465000 * ease).toLocaleString('es-CO'),
+      tickets: Math.round(29 * ease),
+      feed
+    };
+  }
+}
+</script>
+</body>
+</html>

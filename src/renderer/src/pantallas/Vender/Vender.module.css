@@ -1,0 +1,65 @@
+.pagina { flex: 1; width: 100%; max-width: 1400px; margin: 0 auto; padding: 20px 32px 32px; display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+.izquierda { flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+
+.pestanas { display: flex; gap: 6px; padding: 6px; border-radius: 999px; background: rgba(var(--ov), .07); align-self: flex-start; }
+.pestana {
+  height: 46px; padding: 0 20px; border-radius: 999px; border: 0; font-weight: 800; font-size: 15px; cursor: pointer;
+  background: transparent; color: var(--text); transition: all .25s;
+}
+.pestana[aria-selected='true'] { background: #FFB627; color: #14112B; }
+
+.filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.buscador {
+  flex: 1 1 280px; display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 18px; border-radius: 999px;
+  border: 2px solid #FFB627; background: var(--card);
+}
+.buscador:focus-within { outline: 3px solid #FFB627; outline-offset: 2px; }
+.buscador input { flex: 1; border: 0; outline: none; font-size: 16px; background: transparent; color: var(--text); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 16px; }
+.vacio { grid-column: 1 / -1; padding: 30px; text-align: center; color: var(--muted); border: 2px dashed rgba(var(--ov), .2); border-radius: 18px; font-weight: 600; }
+.ficha {
+  position: relative; border: 1px solid rgba(var(--ov), .08); background: var(--card); border-radius: 22px; padding: 14px;
+  color: var(--text); text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 10px;
+  animation: rise .6s cubic-bezier(.2, .8, .2, 1) both;
+}
+.fotoFicha { position: relative; height: 100px; border-radius: 16px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.nombreFicha { font-weight: 700; font-size: 14px; line-height: 1.25; min-height: 36px; }
+.contador {
+  position: absolute; top: 8px; right: 8px; min-width: 32px; height: 32px; padding: 0 8px; border-radius: 999px;
+  background: #2EE6A8; color: #14112B; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 16px rgba(46, 230, 168, .5); animation: pop .3s both;
+}
+
+/* Preparar fragancia */
+.prep { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; animation: pop .35s both; }
+.pasos { flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.paso { display: flex; flex-direction: column; gap: 8px; }
+.paso h2 { margin: 0; font-size: 16px; font-weight: 800; }
+.opcion {
+  display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 12px; border-radius: 14px; border: 2px solid transparent;
+  background: var(--card); color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer; text-align: left;
+}
+.opcion[aria-pressed='true'] { background: rgba(var(--ov), .12); }
+.boton-grande {
+  flex: 1; min-height: 58px; border-radius: 14px; border: 0; cursor: pointer; background: var(--card); color: var(--text); transition: all .25s;
+}
+.boton-grande[aria-pressed='true'] { color: #14112B; }
+.vista {
+  flex: 1 1 260px; max-width: 320px; background: var(--card); border: 1px solid rgba(var(--ov), .1); border-radius: 22px; padding: 18px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+/* Bandeja */
+.lineaBandeja { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 16px; background: rgba(var(--ov), .07); animation: pop .3s both; }
+.masMenos {
+  width: 44px; height: 44px; border-radius: 12px; border: 0; background: rgba(var(--ov), .12); color: var(--text);
+  font-size: 20px; font-weight: 800; cursor: pointer;
+}
+.masMenos:disabled { opacity: .4; }
+.pago {
+  height: 48px; border-radius: 14px; font-size: 14px; font-weight: 800; cursor: pointer; border: 2px solid rgba(var(--ov), .16);
+  background: rgba(var(--ov), .07); color: var(--text); transition: all .25s;
+}
+.pago[aria-pressed='true'] { background: #FFB627; border-color: #FFB627; color: #14112B; }

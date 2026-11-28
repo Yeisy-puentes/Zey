@@ -1,0 +1,5 @@
+/* Animaciones del prototipo (además de las de temas.css). */
+@keyframes ok { from { stroke-dashoffset: 40 } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,27 @@
+/* Zey · temas. Se aplica la clase al contenedor raíz (ej. <div class="t-morado">).
+   El tema elegido se guarda en Ajustes y se aplica a toda la app. */
+.t-morado{--bg:#14112B;--card:#201C3D;--card2:#2A2550;--text:#FFFFFF;--muted:#C9C4E6;--ov:255,255,255;--accent:#9B5DE5;--b1:rgba(155,93,229,.55);--b2:rgba(46,230,168,.32);--b3:rgba(255,107,107,.35);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#2EE6A8}
+
+.t-electrico{--bg:#060B22;--card:#0E1838;--card2:#15234D;--text:#FFFFFF;--muted:#BCC8EC;--ov:255,255,255;--accent:#2F6BFF;--b1:rgba(47,107,255,.6);--b2:rgba(76,201,240,.35);--b3:rgba(110,80,255,.32);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#6FB1FF}
+
+.t-oceano{--bg:#03202D;--card:#082F41;--card2:#0D3A50;--text:#FFFFFF;--muted:#B6D6E2;--ov:255,255,255;--accent:#0B8C99;--b1:rgba(14,165,178,.55);--b2:rgba(46,230,168,.3);--b3:rgba(76,201,240,.3);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#5EEAD4}
+
+.t-energia{--bg:#0A1636;--card:#12224D;--card2:#192D5F;--text:#FFFFFF;--muted:#C2CCEA;--ov:255,255,255;--accent:#2F6BFF;--b1:rgba(47,107,255,.55);--b2:rgba(255,182,39,.35);--b3:rgba(255,107,107,.38);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#FFB627}
+
+.t-claro{--bg:#EDF2FA;--card:#FFFFFF;--card2:#F5F8FD;--text:#10213A;--muted:#46546E;--ov:16,33,58;--accent:#2F6BFF;--b1:rgba(47,107,255,.2);--b2:rgba(46,230,168,.2);--b3:rgba(255,182,39,.2);--okt:#0D6E4C;--warnt:#7A5000;--badt:#A82828;--link:#1F5FD6}
+
+/* Colores de estado (iguales en todos los temas) */
+:root{--ok:#2EE6A8;--warn:#FFB627;--bad:#FF6B6B;--ink:#14112B;
+  --cat-rosado:#F15BB5;--cat-azul:#4CC9F0;--cat-coral:#FF6B6B;--cat-mango:#FFB627;--cat-morado:#9B5DE5;--cat-menta:#2EE6A8}
+
+/* Animaciones del prototipo */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fill{from{transform:translateY(100%)}}          /* llenado de tanques */
+@keyframes rise{from{opacity:0;transform:translateY(18px)}} /* entrada de tarjetas */
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(60px,-40px) scale(1.1)}66%{transform:translate(-40px,30px) scale(.95)}}
+@keyframes bubble{0%{transform:translateY(0);opacity:0}20%{opacity:.8}100%{transform:translateY(-120px);opacity:0}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,.6)}50%{box-shadow:0 0 0 12px rgba(255,107,107,0)}}
+@keyframes draw{from{stroke-dashoffset:600}}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}
+@keyframes fall{from{transform:translateY(-40px) rotate(0)}to{transform:translateY(105vh) rotate(720deg)}} /* confeti */
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Vender</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.t-morado{--bg:#14112B;--card:#201C3D;--card2:#2A2550;--text:#FFFFFF;--muted:#C9C4E6;--ov:255,255,255;--accent:#9B5DE5;--b1:rgba(155,93,229,.55);--b2:rgba(46,230,168,.32);--b3:rgba(255,107,107,.35);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#2EE6A8}
+.t-electrico{--bg:#060B22;--card:#0E1838;--card2:#15234D;--text:#FFFFFF;--muted:#BCC8EC;--ov:255,255,255;--accent:#2F6BFF;--b1:rgba(47,107,255,.6);--b2:rgba(76,201,240,.35);--b3:rgba(110,80,255,.32);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#6FB1FF}
+.t-oceano{--bg:#03202D;--card:#082F41;--card2:#0D3A50;--text:#FFFFFF;--muted:#B6D6E2;--ov:255,255,255;--accent:#0B8C99;--b1:rgba(14,165,178,.55);--b2:rgba(46,230,168,.3);--b3:rgba(76,201,240,.3);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#5EEAD4}
+.t-energia{--bg:#0A1636;--card:#12224D;--card2:#192D5F;--text:#FFFFFF;--muted:#C2CCEA;--ov:255,255,255;--accent:#2F6BFF;--b1:rgba(47,107,255,.55);--b2:rgba(255,182,39,.35);--b3:rgba(255,107,107,.38);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#FFB627}
+.t-claro{--bg:#EDF2FA;--card:#FFFFFF;--card2:#F5F8FD;--text:#10213A;--muted:#46546E;--ov:16,33,58;--accent:#2F6BFF;--b1:rgba(47,107,255,.2);--b2:rgba(46,230,168,.2);--b3:rgba(255,182,39,.2);--okt:#0D6E4C;--warnt:#7A5000;--badt:#A82828;--link:#1F5FD6}
+body{margin:0;font-family:'DM Sans',system-ui,sans-serif;color:var(--text);background:var(--bg)}
+a{color:var(--link)}a:hover{opacity:.8}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #FFB627;outline-offset:2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fill{from{transform:translateY(100%)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(60px,-40px) scale(1.1)}66%{transform:translate(-40px,30px) scale(.95)}}
+@keyframes bubble{0%{transform:translateY(0);opacity:0}20%{opacity:.8}100%{transform:translateY(-120px);opacity:0}}
+@keyframes ticker{to{transform:translateX(-50%)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,.6)}50%{box-shadow:0 0 0 12px rgba(255,107,107,0)}}
+@keyframes draw{from{stroke-dashoffset:600}}
+@keyframes fall{from{transform:translateY(-40px) rotate(0)}to{transform:translateY(105vh) rotate(720deg)}}
+@keyframes ok{from{stroke-dashoffset:40}}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}
+.tank{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}.tank:hover{transform:translateY(-8px) rotate(-1.5deg);box-shadow:0 20px 40px rgba(0,0,0,.35)}
+.tile{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}.tile:hover{transform:translateY(-6px) rotate(-1deg);box-shadow:0 18px 36px rgba(0,0,0,.35)}.tile:active{transform:scale(.95)}
+.pill{color:var(--muted);text-decoration:none;transition:background .2s,transform .2s}.pill:hover{background:rgba(var(--ov),.12);transform:translateY(-2px);color:var(--text)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="position:relative;min-height:100vh;background:var(--bg);color:var(--text);overflow:hidden;transition:background .5s">
+  <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none">
+    <div style="position:absolute;width:520px;height:520px;border-radius:50%;left:-120px;top:-160px;background:radial-gradient(circle,var(--b1),transparent 70%);animation:drift 18s ease-in-out infinite"></div>
+    <div style="position:absolute;width:460px;height:460px;border-radius:50%;right:-100px;top:120px;background:radial-gradient(circle,var(--b2),transparent 70%);animation:drift 22s ease-in-out infinite reverse"></div>
+    <div style="position:absolute;width:520px;height:520px;border-radius:50%;left:35%;bottom:-260px;background:radial-gradient(circle,var(--b3),transparent 70%);animation:drift 26s ease-in-out infinite"></div>
+  </div>
+
+  <div style="position:relative;display:flex;flex-direction:column;min-height:100vh">
+    <header style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:18px 32px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:42px;height:42px;border-radius:14px;background:var(--card2);border:1px solid rgba(var(--ov),.14);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(47,107,255,.35)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="zg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F6BFF"></stop><stop offset="1" stop-color="#2EE6A8"></stop></linearGradient></defs><path d="M5 5.5h13.5L5.5 18.5H19" stroke="url(#zg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:60;animation:draw 1.6s cubic-bezier(.2,.8,.2,1) both"></path></svg></div>
+        <div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:24px;letter-spacing:-.02em">Zey</div>
+      </div>
+      <nav aria-label="Secciones" style="display:flex;flex-wrap:wrap;gap:4px;padding:5px;border-radius:999px;background:rgba(var(--ov),.07);border:1px solid rgba(var(--ov),.1);font-size:14px;font-weight:600">
+        <a class="pill" href="Main.dc.html" style="padding:10px 16px;border-radius:999px">Panel</a>
+        <a class="pill" href="Productos.dc.html" style="padding:10px 16px;border-radius:999px">Productos</a>
+        <a href="Venta.dc.html" aria-current="page" style="padding:10px 16px;border-radius:999px;background:#FFB627;color:#14112B;text-decoration:none">Vender</a>
+        <a class="pill" href="Fragancias.dc.html" style="padding:10px 16px;border-radius:999px">Fragancias</a>
+        <a class="pill" href="Compras.dc.html" style="padding:10px 16px;border-radius:999px">Compras</a>
+        <a class="pill" href="Informes.dc.html" style="padding:10px 16px;border-radius:999px">Informes</a>
+        <a class="pill" href="Nomina.dc.html" style="padding:10px 16px;border-radius:999px">Nómina</a>
+        <a class="pill" href="Ajustes.dc.html" style="padding:10px 16px;border-radius:999px">Ajustes</a>
+      </nav>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(46,230,168,.14);color:var(--okt);font-size:13px;font-weight:600">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="animation:spin 2s linear infinite"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v5h-5"></path></svg>Sincronizando con Drive
+        </div>
+        <label><span style="position:absolute;left:-9999px">Empresa activa</span>
+          <select style="height:42px;border-radius:999px;border:1px solid rgba(var(--ov),.16);background:var(--card);color:var(--text);padding:0 14px;font:inherit;font-size:14px"><option>[EMPRESA 1]</option><option>[EMPRESA 2]</option></select></label>
+      </div>
+    </header>
+
+    <main style="flex:1;width:100%;max-width:1400px;margin:0 auto;padding:20px 32px 32px;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start">
+      <section aria-label="Productos para vender" style="flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:16px">
+        <div role="tablist" aria-label="Modo de venta" style="display:flex;gap:6px;padding:6px;border-radius:999px;background:rgba(var(--ov),.07);align-self:flex-start;animation:rise .5s both">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="height:46px;padding:0 20px;border-radius:999px;border:0;font:inherit;font-weight:800;font-size:15px;cursor:pointer;background:{{t.bg}};color:{{t.fg}};transition:all .25s">{{t.label}}</button></sc-for>
+        </div>
+        <sc-if value="{{tabProd}}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;animation:rise .6s both">
+          <label style="flex:1 1 280px;display:flex;align-items:center;gap:10px;height:54px;padding:0 18px;border-radius:999px;border:2px solid #FFB627;background:var(--card)">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFB627" stroke-width="2" stroke-linecap="round"><path d="M3 5v14M7 5v14M11 5v14M14 5v14M18 5v14M21 5v14"></path></svg>
+            <span style="position:absolute;left:-9999px">Escanear o buscar producto</span>
+            <input value="{{q}}" onChange="{{typeQ}}" placeholder="Escanea el código o escribe el nombre" style="flex:1;border:0;outline:none;font:inherit;font-size:16px;background:transparent;color:var(--text)">
+          </label>
+          <div role="group" aria-label="Categorías" style="display:flex;flex-wrap:wrap;gap:6px">
+            <sc-for list="{{chips}}" as="c" hint-placeholder-count="5">
+              <button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height:44px;padding:0 16px;border-radius:999px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;border:2px solid {{c.border}};background:{{c.bg}};color:{{c.fg}};transition:all .25s">{{c.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:16px">
+          <sc-for list="{{tiles}}" as="t" hint-placeholder-count="8">
+            <button type="button" class="tile" onClick="{{t.add}}" disabled="{{t.out}}" aria-label="{{t.aria}}" style="position:relative;border:1px solid rgba(var(--ov),.08);background:var(--card);border-radius:22px;padding:14px;font:inherit;color:var(--text);text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:10px;opacity:{{t.op}};animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:{{t.delay}}">
+              <div style="position:relative;height:100px;border-radius:16px;background:{{t.tint}};display:flex;align-items:center;justify-content:center;overflow:hidden">
+                <svg aria-hidden="true" width="46" height="62" viewBox="0 0 46 62" fill="none" stroke="#14112B" stroke-width="3" stroke-linejoin="round" style="animation:drift 7s ease-in-out infinite;animation-delay:{{t.delay}}"><rect x="17" y="3" width="12" height="9" rx="2"></rect><path d="M14 12h18v6l6 6v30a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5V24l6-6z"></path><path d="M8 36h30"></path></svg>
+              </div>
+              <div style="font-weight:700;font-size:14px;line-height:1.25;min-height:36px">{{t.name}}</div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><span style="font-weight:800;font-size:16px;font-variant-numeric:tabular-nums">{{t.price}}</span><span style="font-size:12px;font-weight:700;color:{{t.text}}">{{t.left}}</span></div>
+              <div aria-hidden="true" style="height:7px;border-radius:999px;background:rgba(var(--ov),.08);overflow:hidden"><div style="height:100%;width:{{t.w}};background:{{t.color}};box-shadow:0 0 10px {{t.color}};transition:width .5s cubic-bezier(.2,.8,.2,1)"></div></div>
+              <sc-if value="{{t.inCart}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:8px;right:8px;min-width:32px;height:32px;padding:0 8px;box-sizing:border-box;border-radius:999px;background:#2EE6A8;color:#14112B;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(46,230,168,.5);animation:pop .3s both">{{t.qty}}</span></sc-if>
+            </button>
+          </sc-for>
+        </div>
+        </div>
+        </sc-if>
+        <sc-if value="{{tabPrep}}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;animation:pop .35s both">
+            <div style="flex:999 1 420px;min-width:0;display:flex;flex-direction:column;gap:16px">
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <h2 style="margin:0;font-size:16px;font-weight:800">1. Esencia</h2>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">
+                  <sc-for list="{{pEss}}" as="e" hint-placeholder-count="8"><button type="button" class="tile" onClick="{{e.pick}}" aria-pressed="{{e.on}}" style="display:flex;align-items:center;gap:8px;min-height:52px;padding:8px 12px;border-radius:14px;border:2px solid {{e.ring}};background:{{e.bg}};color:var(--text);font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:left"><span aria-hidden="true" style="flex:none;width:14px;height:14px;border-radius:50%;background:{{e.c}};box-shadow:0 0 10px {{e.c}}"></span><span style="flex:1"><span style="display:block">{{e.name}}</span><span style="display:block;font-size:11px;font-weight:600;color:{{e.lt}}">{{e.ml}} ml</span></span></button></sc-for>
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:16px">
+                <div style="flex:1 1 220px;display:flex;flex-direction:column;gap:8px">
+                  <h2 style="margin:0;font-size:16px;font-weight:800">2. Porcentaje</h2>
+                  <div role="group" aria-label="Porcentaje de esencia" style="display:flex;gap:6px"><sc-for list="{{pPct}}" as="p" hint-placeholder-count="3"><button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="flex:1;min-height:58px;border-radius:14px;border:0;font:inherit;cursor:pointer;background:{{p.bg}};color:{{p.fg}};transition:all .25s"><strong style="display:block;font-size:18px">{{p.label}}</strong><span style="display:block;font-size:11px;font-weight:700">{{p.name}}</span></button></sc-for></div>
+                </div>
+                <div style="flex:1 1 220px;display:flex;flex-direction:column;gap:8px">
+                  <h2 style="margin:0;font-size:16px;font-weight:800">3. Tamaño</h2>
+                  <div role="group" aria-label="Tamaño" style="display:flex;gap:6px"><sc-for list="{{pSize}}" as="p" hint-placeholder-count="3"><button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="flex:1;min-height:58px;border-radius:14px;border:0;font:inherit;font-size:17px;font-weight:800;cursor:pointer;background:{{p.bg}};color:{{p.fg}};transition:all .25s">{{p.label}}</button></sc-for></div>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <h2 style="margin:0;font-size:16px;font-weight:800">4. Frasco</h2>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px">
+                  <sc-for list="{{pBot}}" as="b" hint-placeholder-count="4"><button type="button" class="tile" onClick="{{b.pick}}" aria-pressed="{{b.on}}" style="display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 12px;border-radius:14px;border:2px solid {{b.ring}};background:{{b.bg}};color:var(--text);font:inherit;cursor:pointer;text-align:left"><span aria-hidden="true" style="flex:none;width:26px;height:40px;display:flex;flex-direction:column;align-items:center"><span style="width:10px;height:7px;border-radius:2px;background:{{b.cap}}"></span><span style="width:{{b.bw}};flex:1;background:rgba(var(--ov),.25);border:2px solid rgba(var(--ov),.6);border-radius:{{b.br}};clip-path:{{b.clip}}"></span></span><span><strong style="display:block;font-size:13px">{{b.name}}</strong><span style="display:block;font-size:12px;color:var(--muted)">{{b.extra}}</span></span></button></sc-for>
+                </div>
+              </div>
+            </div>
+            <div style="flex:1 1 260px;max-width:320px;background:var(--card);border:1px solid rgba(var(--ov),.1);border-radius:22px;padding:18px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px">
+              <div style="height:210px;border-radius:16px;background:var(--bg);display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px;box-sizing:border-box">
+                <div style="display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 0 22px {{sim.glow}})">
+                  <div style="width:{{sim.capW}};height:22px;border-radius:7px 7px 3px 3px;background:{{sim.cap}};transition:all .4s"></div>
+                  <div style="width:18px;height:8px;background:rgba(var(--ov),.35)"></div>
+                  <div style="position:relative;width:{{sim.w}};height:{{sim.h}};border-radius:{{sim.br}};clip-path:{{sim.clip}};background:rgba(var(--ov),.14);border:2px solid rgba(var(--ov),.5);overflow:hidden;transition:width .45s cubic-bezier(.2,.8,.2,1),height .45s cubic-bezier(.2,.8,.2,1)">
+                    <div style="position:absolute;left:0;right:0;bottom:0;height:88%;background:{{sim.c}};opacity:{{sim.op}};transition:background .4s,opacity .4s"></div>
+                    <div style="position:absolute;width:260px;height:260px;left:50%;margin-left:-130px;bottom:88%;border-radius:40%;background:var(--bg);animation:spin 6s linear infinite"></div>
+                  </div>
+                </div>
+              </div>
+              <div><div style="font-weight:800;font-size:17px">{{sim.title}}</div><div style="font-size:13px;color:var(--muted)">{{sim.sub}}</div></div>
+              <div style="display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:{{use.bg}};font-size:13px">
+                <div style="display:flex;justify-content:space-between;gap:8px"><span style="color:var(--muted)">Esencia que usa</span><strong>{{use.ml}} ml</strong></div>
+                <div style="display:flex;justify-content:space-between;gap:8px"><span style="color:var(--muted)">Quedarán en bodega</span><strong style="color:{{use.c}}">{{use.left}} ml</strong></div>
+                <div style="display:flex;justify-content:space-between;gap:8px"><span style="color:var(--muted)">Frascos disponibles</span><strong>{{use.bots}}</strong></div>
+                <sc-if value="{{use.warn}}" hint-placeholder-val="{{ false }}"><div role="alert" style="font-weight:800;color:var(--badt)">{{use.msg}}</div></sc-if>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:700">Precio</span><span style="font-family:'Bricolage Grotesque',sans-serif;font-size:36px;font-weight:800;color:#FFB627;font-variant-numeric:tabular-nums">{{sim.price}}</span></div>
+              <button type="button" onClick="{{addPrep}}" disabled="{{use.warn}}" style="opacity:{{use.op}};height:56px;border-radius:16px;border:0;background:#2EE6A8;color:#14112B;font:inherit;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 12px 26px rgba(46,230,168,.35)">Agregar a la bandeja</button>
+              <a href="Fragancias.dc.html" style="font-size:13px;font-weight:700;text-align:center">Editar precios y frascos</a>
+            </div>
+          </div>
+        </sc-if>
+      </section>
+
+      <aside aria-label="Bandeja de venta" style="flex:1 1 340px;max-width:430px;background:var(--card2);color:var(--text);border:1px solid rgba(var(--ov),.1);border-radius:26px;padding:22px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;box-shadow:0 30px 60px rgba(0,0,0,.35);animation:rise .7s .15s both">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:26px;font-weight:800">Bandeja</h2>
+          <label><span style="position:absolute;left:-9999px">Cliente</span>
+            <select style="height:40px;border-radius:999px;border:1px solid rgba(var(--ov),.16);background:rgba(var(--ov),.07);color:var(--text);padding:0 12px;font:inherit;font-size:14px"><option>Cliente general</option><option>[CLIENTE]</option></select></label>
+        </div>
+        <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+          <div style="padding:34px 14px;border:2px dashed rgba(var(--ov),.25);border-radius:18px;text-align:center;color:var(--muted);font-size:15px;font-weight:600">Toca un perfume para agregarlo</div>
+        </sc-if>
+        <ul aria-live="polite" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;max-height:360px;overflow:auto">
+          <sc-for list="{{lines}}" as="l" hint-placeholder-count="3">
+            <li style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:16px;background:rgba(var(--ov),.07);animation:pop .3s both">
+              <span aria-hidden="true" style="width:10px;align-self:stretch;border-radius:999px;background:{{l.tint}}"></span>
+              <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">{{l.name}}</div><div style="font-size:12px;color:var(--muted)">{{l.unit}} c/u</div></div>
+              <div style="display:flex;align-items:center;gap:4px">
+                <button type="button" onClick="{{l.dec}}" aria-label="{{l.decLabel}}" style="width:44px;height:44px;border-radius:12px;border:0;background:rgba(var(--ov),.12);color:var(--text);font:inherit;font-size:20px;font-weight:800;cursor:pointer">−</button>
+                <span style="min-width:24px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums">{{l.qty}}</span>
+                <button type="button" onClick="{{l.inc}}" aria-label="{{l.incLabel}}" style="width:44px;height:44px;border-radius:12px;border:0;background:rgba(var(--ov),.12);color:var(--text);font:inherit;font-size:20px;font-weight:800;cursor:pointer">+</button>
+              </div>
+              <div style="min-width:88px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums">{{l.sub}}</div>
+            </li>
+          </sc-for>
+          <sc-for list="{{preps}}" as="l" hint-placeholder-count="0">
+            <li style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:16px;background:rgba(var(--ov),.07);animation:pop .3s both">
+              <span aria-hidden="true" style="width:10px;align-self:stretch;border-radius:999px;background:{{l.c}}"></span>
+              <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">{{l.name}}</div><div style="font-size:12px;color:var(--muted)">{{l.detail}}</div></div>
+              <div style="display:flex;align-items:center;gap:4px">
+                <button type="button" onClick="{{l.dec}}" aria-label="{{l.decLabel}}" style="width:44px;height:44px;border-radius:12px;border:0;background:rgba(var(--ov),.12);color:var(--text);font:inherit;font-size:20px;font-weight:800;cursor:pointer">−</button>
+                <span style="min-width:24px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums">{{l.qty}}</span>
+                <button type="button" onClick="{{l.inc}}" aria-label="{{l.incLabel}}" style="width:44px;height:44px;border-radius:12px;border:0;background:rgba(var(--ov),.12);color:var(--text);font:inherit;font-size:20px;font-weight:800;cursor:pointer">+</button>
+              </div>
+              <div style="min-width:88px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums">{{l.sub}}</div>
+            </li>
+          </sc-for>
+        </ul>
+        <div style="border-top:1px solid rgba(var(--ov),.12);padding-top:14px;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)">
+          <div style="display:flex;justify-content:space-between"><span>Productos</span><span style="font-variant-numeric:tabular-nums;font-weight:700">{{units}}</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;color:var(--text)"><span style="font-size:16px;font-weight:700">Total</span><span style="font-family:'Bricolage Grotesque',sans-serif;font-size:42px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums">{{total}}</span></div>
+        </div>
+        <div role="group" aria-label="Medio de pago" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+          <sc-for list="{{pays}}" as="p" hint-placeholder-count="3">
+            <button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="height:48px;border-radius:14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;border:2px solid {{p.border}};background:{{p.bg}};color:{{p.fg}};transition:all .25s">{{p.label}}</button>
+          </sc-for>
+        </div>
+        <button type="button" onClick="{{pay}}" disabled="{{empty}}" style="height:62px;border-radius:18px;border:0;background:var(--accent);color:var(--text);font:inherit;font-size:18px;font-weight:800;cursor:pointer;opacity:{{payOp}};box-shadow:0 14px 30px rgba(155,93,229,.45)">Cobrar {{total}}</button>
+      </aside>
+    </main>
+  </div>
+
+  <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:rgba(20,17,43,.7);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10;overflow:hidden">
+      <sc-for list="{{confetti}}" as="c" hint-placeholder-count="0"><span aria-hidden="true" style="position:absolute;top:0;left:{{c.x}};width:{{c.s}};height:14px;border-radius:3px;background:{{c.c}};animation:fall {{c.d}} cubic-bezier(.3,.6,.5,1) both;animation-delay:{{c.dl}}"></span></sc-for>
+      <div role="dialog" aria-modal="true" aria-label="Venta registrada" style="position:relative;width:100%;max-width:440px;background:var(--card2);color:var(--text);border:1px solid rgba(var(--ov),.1);border-radius:28px;padding:32px;box-sizing:border-box;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;animation:pop .35s cubic-bezier(.2,.8,.2,1) both">
+        <div style="width:90px;height:90px;border-radius:50%;background:#2EE6A8;display:flex;align-items:center;justify-content:center;animation:glow 1.6s infinite">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#14112B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" style="stroke-dasharray:40;animation:ok .6s .2s ease-out both"></path></svg>
+        </div>
+        <h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:30px;font-weight:800">¡Venta lista!</h2>
+        <p style="margin:0;color:var(--muted);font-size:15px">{{lastTotal}} en {{lastPay}}</p>
+        <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left;width:100%">
+          <li style="padding:11px 14px;border-radius:14px;background:rgba(var(--ov),.07);font-size:14px;font-weight:700;animation:rise .4s .25s both">Inventario actualizado</li>
+          <li style="padding:11px 14px;border-radius:14px;background:rgba(var(--ov),.07);font-size:14px;font-weight:700;animation:rise .4s .4s both">Recibo listo para imprimir o enviar por WhatsApp</li>
+          <li style="padding:11px 14px;border-radius:14px;background:rgba(var(--ov),.07);font-size:14px;font-weight:700;animation:rise .4s .55s both">Copia en camino a Google Drive</li>
+          <sc-for list="{{lastDeds}}" as="d" hint-placeholder-count="0"><li style="padding:11px 14px;border-radius:14px;background:rgba(46,230,168,.14);font-size:14px;font-weight:700;animation:rise .4s .7s both">{{d.t}}</li></sc-for>
+        </ul>
+        <div style="display:flex;gap:10px;width:100%">
+          <button type="button" style="flex:1;height:50px;border-radius:14px;border:2px solid rgba(var(--ov),.16);background:rgba(var(--ov),.05);font:inherit;font-weight:800;font-size:14px;color:var(--text);cursor:pointer">Imprimir recibo</button>
+          <button type="button" onClick="{{again}}" style="flex:1;height:50px;border-radius:14px;border:0;background:var(--accent);color:var(--text);font:inherit;font-weight:800;font-size:14px;cursor:pointer">Nueva venta</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["morado","electrico","oceano","energia","claro"],"default":"morado"},"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  zeyTheme() {
+    if (!this._zi) { this._zi = 1; const rd = () => { try { return localStorage.getItem('zey-theme'); } catch (e) { return null; } }; this._zt = rd(); this._zl = () => { this._zt = rd(); this.forceUpdate(); }; try { window.addEventListener('storage', this._zl); } catch (e) {} }
+    return 't-' + (this.props.tema || this._zt || 'morado');
+  }
+  constructor(p) {
+    super(p);
+    this.base = [
+      ['Eau de parfum floral 100 ml', 'Fragancias', 189000, 18, 24], ['Parfum oriental 90 ml', 'Fragancias', 245000, 11, 15], ['Eau de toilette amaderada 100 ml', 'Fragancias', 175000, 7, 18],
+      ['Body mist vainilla 250 ml', 'Splash y body mist', 45000, 0, 30], ['Splash coco 240 ml', 'Splash y body mist', 39000, 5, 30],
+      ['Crema humectante karité', 'Cremas', 52000, 22, 30], ['Labial mate rojo', 'Maquillaje', 34000, 40, 45],
+      ['Lámpara aromática cerámica', 'Lámparas', 89000, 6, 10], ['Aceite para lámpara lavanda 30 ml', 'Aceites aromáticos', 18000, 25, 30], ['Aceite para lámpara vainilla 30 ml', 'Aceites aromáticos', 18000, 9, 30],
+      ['Set perfume + crema', 'Promociones y regalos', 215000, 4, 15], ['Kit lámpara aromática', 'Promociones y regalos', 115000, 3, 10]
+    ];
+    this.ess = [['Floral blanco', 'Mujer · floral', '#F15BB5', 820, 1000, 350], ['Vainilla oriental', 'Mujer · oriental', '#FFB627', 610, 1000, 380], ['Frutos rojos', 'Mujer · frutal', '#FF6B6B', 140, 1000, 320], ['Cítrico fresco', 'Unisex · cítrico', '#2EE6A8', 900, 1000, 300], ['Marino', 'Hombre · acuático', '#4CC9F0', 470, 1000, 330], ['Amaderado intenso', 'Hombre · amaderado', '#C8915A', 380, 1000, 400], ['Ámbar especiado', 'Unisex · especiado', '#E0703A', 260, 1000, 420], ['Lavanda suave', 'Unisex · aromático', '#9B5DE5', 720, 1000, 310]];
+    this.bot = [['Clásico de vidrio', 0, 3000, 85, '#C9CCD3', 'polygon(0 0,100% 0,100% 100%,0 100%)', '18px', 1, 46], ['Atomizador de bolsillo', 5000, 4500, 60, '#4CC9F0', 'polygon(0 0,100% 0,100% 100%,0 100%)', '30px', 0.7, 30], ['Facetado premium', 15000, 9000, 40, '#9B5DE5', 'polygon(18% 0,82% 0,100% 18%,100% 82%,82% 100%,18% 100%,0 82%,0 18%)', '4px', 1.1, 50], ['Lujo con estuche', 30000, 16000, 2, '#FFB627', 'polygon(10% 0,90% 0,100% 100%,0 100%)', '10px', 1.25, 40]];
+    this.state = { cart: {}, cat: 'Todo', q: '', pay: 'Efectivo', done: false, last: null, burst: 0, tab: 0, pe: 1, pp: 1, ps: 1, pb: 0, preps: [] };
+    this.prices = [[25000, 30000, 35000], [35000, 42000, 50000], [55000, 68000, 80000]];
+  }
+  renderVals() {
+    const money = (n) => '$ ' + n.toLocaleString('es-CO');
+    const tints = { 'Fragancias': '#F15BB5', 'Splash y body mist': '#FF6B6B', 'Cremas': '#FFB627', 'Maquillaje': '#9B5DE5', 'Lámparas': '#4CC9F0', 'Aceites aromáticos': '#2EE6A8', 'Promociones y regalos': '#E0703A' };
+    const cart = this.state.cart, q = this.state.q.trim().toLowerCase();
+    const set = (i, n) => { const c = { ...this.state.cart }; if (n <= 0) delete c[i]; else c[i] = n; this.setState({ cart: c }); };
+    const items = this.base.map((b, i) => { const inCart = cart[i] || 0; const left = b[3] - inCart; const pct = Math.round(left / b[4] * 100); const col = pct < 25 ? ['#FF6B6B', 'var(--badt)'] : pct < 50 ? ['#FFB627', 'var(--warnt)'] : ['#2EE6A8', 'var(--okt)']; return { i, name: b[0], cat: b[1], price: b[2], left, inCart, pct, col }; });
+    const lines = items.filter(it => it.inCart > 0);
+    const ESS = this.ess;
+    const PCT = [[20, 'Eau de toilette', '#4CC9F0'], [30, 'Eau de parfum', '#9B5DE5'], [40, 'Extracto', '#F15BB5']];
+    const SIZES = [30, 50, 100];
+    const BOT = this.bot;
+    const pr = this.state.preps;
+    const units = lines.reduce((a, l) => a + l.inCart, 0) + pr.reduce((a, p) => a + p.qty, 0), sum = lines.reduce((a, l) => a + l.inCart * l.price, 0) + pr.reduce((a, p) => a + p.qty * p.price, 0);
+    const PE = ESS[this.state.pe], PP = PCT[this.state.pp], PS = SIZES[this.state.ps], PB = BOT[this.state.pb];
+    const pPrice = this.prices[this.state.ps][this.state.pp] + PB[1];
+    const setPrep = (k, q) => { const a = this.state.preps.map(x => ({ ...x })); if (q <= 0) a.splice(k, 1); else a[k].qty = q; this.setState({ preps: a }); };
+    const hMap = [86, 112, 150];
+    const tabOn = this.state.tab;
+    const cats = ['Todo'].concat(this.base.map(b => b[1]).filter((c, i, a) => a.indexOf(c) === i));
+    const usedMl = {}, usedB = {}; pr.forEach(p => { usedMl[p.ei] = (usedMl[p.ei] || 0) + p.ml * p.qty; usedB[p.bi] = (usedB[p.bi] || 0) + p.qty; });
+    const needMl = Math.round(PS * PP[0] / 100), essLeft = PE[3] - (usedMl[this.state.pe] || 0), botLeft = PB[3] - (usedB[this.state.pb] || 0);
+    const lackE = essLeft < needMl, lackB = botLeft < 1;
+    const CC = ['#F15BB5', '#4CC9F0', '#FF6B6B', '#FFB627', '#9B5DE5', '#2EE6A8'];
+    return { themeClass: this.zeyTheme(),
+      q: this.state.q, typeQ: (e) => this.setState({ q: e.target.value }),
+      chips: cats.map(c => { const on = c === this.state.cat; const col = tints[c] || 'var(--text)'; return { label: c, on: on ? 'true' : 'false', bg: on ? col : 'transparent', fg: on ? '#14112B' : 'var(--text)', border: on ? col : 'rgba(var(--ov),.2)', pick: () => this.setState({ cat: c }) }; }),
+      tiles: items.filter(it => (this.state.cat === 'Todo' || it.cat === this.state.cat) && (!q || it.name.toLowerCase().includes(q))).map((it, k) => ({
+        name: it.name, tint: tints[it.cat], price: money(it.price), delay: (k * 60) + 'ms',
+        left: it.left <= 0 ? 'Agotado' : it.left + ' disp.', text: it.col[1], color: it.col[0], w: Math.max(it.pct, 0) + '%',
+        out: it.left <= 0, op: it.left <= 0 ? 0.5 : 1, inCart: it.inCart > 0, qty: it.inCart,
+        aria: 'Agregar ' + it.name + ', ' + money(it.price) + ', ' + (it.left <= 0 ? 'agotado' : it.left + ' disponibles'),
+        add: () => { if (it.left > 0) set(it.i, it.inCart + 1); }
+      })),
+      lines: lines.map(l => ({ name: l.name, tint: tints[l.cat], unit: money(l.price), qty: l.inCart, sub: money(l.inCart * l.price), decLabel: 'Quitar una unidad de ' + l.name, incLabel: 'Agregar una unidad de ' + l.name, dec: () => set(l.i, l.inCart - 1), inc: () => { if (l.left > 0) set(l.i, l.inCart + 1); } })),
+      empty: lines.length === 0 && pr.length === 0, units, total: money(sum), payOp: (lines.length || pr.length) ? 1 : 0.5,
+      tabs: ['Productos', 'Preparar fragancia'].map((t, i) => ({ label: t, on: i === tabOn ? 'true' : 'false', bg: i === tabOn ? '#FFB627' : 'transparent', fg: i === tabOn ? '#14112B' : 'var(--text)', pick: () => this.setState({ tab: i }) })),
+      tabProd: tabOn === 0, tabPrep: tabOn === 1,
+      pEss: ESS.map((e, i) => { const on = i === this.state.pe; const rem = e[3] - (usedMl[i] || 0); const r = rem / e[4]; return { name: e[0], c: e[2], ml: rem, lt: r < 0.2 ? 'var(--badt)' : r < 0.5 ? 'var(--warnt)' : 'var(--okt)', on: on ? 'true' : 'false', ring: on ? e[2] : 'transparent', bg: on ? 'rgba(var(--ov),.12)' : 'var(--card)', pick: () => this.setState({ pe: i }) }; }),
+      pPct: PCT.map((p, i) => { const on = i === this.state.pp; return { label: p[0] + '%', name: p[1], on: on ? 'true' : 'false', bg: on ? p[2] : 'var(--card)', fg: on ? '#14112B' : 'var(--text)', pick: () => this.setState({ pp: i }) }; }),
+      pSize: SIZES.map((z, i) => { const on = i === this.state.ps; return { label: z + ' ml', on: on ? 'true' : 'false', bg: on ? '#FFB627' : 'var(--card)', fg: on ? '#14112B' : 'var(--text)', pick: () => this.setState({ ps: i }) }; }),
+      pBot: BOT.map((b, i) => { const on = i === this.state.pb; return { name: b[0], extra: b[1] ? '+' + money(b[1]) : 'Incluido', cap: b[4], clip: b[5], br: b[6], bw: Math.round(16 * b[7]) + 'px', on: on ? 'true' : 'false', ring: on ? '#FFB627' : 'transparent', bg: on ? 'rgba(var(--ov),.12)' : 'var(--card)', pick: () => this.setState({ pb: i }) }; }),
+      sim: { title: PE[0] + ' al ' + PP[0] + '%', sub: PS + ' ml · ' + PB[0], c: PE[2], glow: PE[2] + '66', op: 0.5 + PP[0] / 100, cap: PB[4], capW: Math.round(26 * PB[7]) + 'px', w: Math.round(PB[8] * PB[7] * 0.9 + PS * 0.45) + 'px', h: hMap[this.state.ps] + 'px', clip: PB[5], br: PB[6], price: money(pPrice) },
+      use: { ml: needMl, left: Math.max(essLeft - needMl, 0), c: essLeft - needMl < 150 ? 'var(--warnt)' : 'var(--okt)', bots: Math.max(botLeft, 0) + ' ' + PB[0].toLowerCase(), warn: lackE || lackB, op: (lackE || lackB) ? 0.5 : 1, bg: (lackE || lackB) ? 'rgba(255,107,107,.14)' : 'rgba(var(--ov),.06)', msg: lackE ? 'No alcanza la esencia: quedan ' + essLeft + ' ml' : 'No quedan frascos de este tipo' },
+      addPrep: () => { if (lackE || lackB) return; const a = this.state.preps.map(x => ({ ...x })); const name = PE[0] + ' ' + PP[0] + '%'; const detail = PS + ' ml · ' + PB[0]; const f = a.find(x => x.name === name && x.detail === detail); if (f) f.qty += 1; else a.push({ ei: this.state.pe, bi: this.state.pb, ml: needMl, name, detail, c: PE[2], price: pPrice, qty: 1 }); this.setState({ preps: a }); },
+      preps: pr.map((p, k) => ({ name: p.name, detail: p.detail + ' · ' + money(p.price), c: p.c, qty: p.qty, sub: money(p.qty * p.price), decLabel: 'Quitar una unidad de ' + p.name, incLabel: 'Agregar una unidad de ' + p.name, dec: () => setPrep(k, p.qty - 1), inc: () => setPrep(k, p.qty + 1) })),
+      pays: ['Efectivo', 'Tarjeta', 'Nequi'].map(p => { const on = p === this.state.pay; return { label: p, on: on ? 'true' : 'false', bg: on ? '#FFB627' : 'rgba(var(--ov),.07)', fg: on ? '#14112B' : 'var(--text)', border: on ? '#FFB627' : 'rgba(var(--ov),.16)', pick: () => this.setState({ pay: p }) }; }),
+      pay: () => { if (!lines.length && !pr.length) return; lines.forEach(l => { this.base[l.i][3] -= l.inCart; }); const deds = []; pr.forEach(p => { this.ess[p.ei][3] -= p.ml * p.qty; this.bot[p.bi][3] -= p.qty; deds.push({ t: 'Se descontaron ' + (p.ml * p.qty) + ' ml de ' + this.ess[p.ei][0] + ' y ' + p.qty + (p.qty > 1 ? ' frascos ' : ' frasco ') + this.bot[p.bi][0].toLowerCase() }); }); this.setState({ done: true, last: { total: money(sum), pay: this.state.pay, deds }, cart: {}, preps: [] }); },
+      lastDeds: this.state.last && this.state.last.deds ? this.state.last.deds : [],
+      done: this.state.done, lastTotal: this.state.last ? this.state.last.total : '', lastPay: this.state.last ? this.state.last.pay.toLowerCase() : '',
+      confetti: Array.from({ length: 60 }, (_, i) => ({ x: ((i * 37) % 100) + '%', s: (6 + (i % 4) * 3) + 'px', c: CC[i % CC.length], d: (2.2 + (i % 5) * 0.4) + 's', dl: ((i % 12) * 0.08) + 's' })),
+      again: () => this.setState({ done: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

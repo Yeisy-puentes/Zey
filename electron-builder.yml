@@ -1,0 +1,20 @@
+appId: co.zey.app
+productName: Zey
+directories:
+  buildResources: recursos
+  output: dist
+files:
+  - out/**
+  - package.json
+asarUnpack:
+  - node_modules/better-sqlite3/**
+mac:
+  target: dmg
+  category: public.app-category.business
+  icon: recursos/icono.png
+win:
+  target: nsis
+  icon: recursos/icono.png
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

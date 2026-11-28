@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Nómina</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.t-morado{--bg:#14112B;--card:#201C3D;--card2:#2A2550;--text:#FFFFFF;--muted:#C9C4E6;--ov:255,255,255;--accent:#9B5DE5;--b1:rgba(155,93,229,.55);--b2:rgba(46,230,168,.32);--b3:rgba(255,107,107,.35);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#2EE6A8}
+.t-electrico{--bg:#060B22;--card:#0E1838;--card2:#15234D;--text:#FFFFFF;--muted:#BCC8EC;--ov:255,255,255;--accent:#2F6BFF;--b1:rgba(47,107,255,.6);--b2:rgba(76,201,240,.35);--b3:rgba(110,80,255,.32);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#6FB1FF}
+.t-oceano{--bg:#03202D;--card:#082F41;--card2:#0D3A50;--text:#FFFFFF;--muted:#B6D6E2;--ov:255,255,255;--accent:#0B8C99;--b1:rgba(14,165,178,.55);--b2:rgba(46,230,168,.3);--b3:rgba(76,201,240,.3);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#5EEAD4}
+.t-energia{--bg:#0A1636;--card:#12224D;--card2:#192D5F;--text:#FFFFFF;--muted:#C2CCEA;--ov:255,255,255;--accent:#2F6BFF;--b1:rgba(47,107,255,.55);--b2:rgba(255,182,39,.35);--b3:rgba(255,107,107,.38);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#FFB627}
+.t-claro{--bg:#EDF2FA;--card:#FFFFFF;--card2:#F5F8FD;--text:#10213A;--muted:#46546E;--ov:16,33,58;--accent:#2F6BFF;--b1:rgba(47,107,255,.2);--b2:rgba(46,230,168,.2);--b3:rgba(255,182,39,.2);--okt:#0D6E4C;--warnt:#7A5000;--badt:#A82828;--link:#1F5FD6}
+body{margin:0;font-family:'DM Sans',system-ui,sans-serif;color:var(--text);background:var(--bg)}
+a{color:var(--link)}a:hover{opacity:.8}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #FFB627;outline-offset:2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fill{from{transform:translateY(100%)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(60px,-40px) scale(1.1)}66%{transform:translate(-40px,30px) scale(.95)}}
+@keyframes bubble{0%{transform:translateY(0);opacity:0}20%{opacity:.8}100%{transform:translateY(-120px);opacity:0}}
+@keyframes ticker{to{transform:translateX(-50%)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,.6)}50%{box-shadow:0 0 0 12px rgba(255,107,107,0)}}
+@keyframes draw{from{stroke-dashoffset:600}}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}
+.tank{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}.tank:hover{transform:translateY(-8px) rotate(-1.5deg);box-shadow:0 20px 40px rgba(0,0,0,.35)}
+.lift{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}.lift:hover{transform:translateY(-5px);box-shadow:0 16px 32px rgba(0,0,0,.3)}
+.pill{color:var(--muted);text-decoration:none;transition:background .2s,transform .2s}.pill:hover{background:rgba(var(--ov),.12);transform:translateY(-2px);color:var(--text)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="position:relative;min-height:100vh;background:var(--bg);color:var(--text);overflow:hidden;transition:background .5s">
+  <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none">
+    <div style="position:absolute;width:520px;height:520px;border-radius:50%;left:-120px;top:-160px;background:radial-gradient(circle,var(--b1),transparent 70%);animation:drift 18s ease-in-out infinite"></div>
+    <div style="position:absolute;width:460px;height:460px;border-radius:50%;right:-100px;top:120px;background:radial-gradient(circle,var(--b2),transparent 70%);animation:drift 22s ease-in-out infinite reverse"></div>
+    <div style="position:absolute;width:520px;height:520px;border-radius:50%;left:35%;bottom:-260px;background:radial-gradient(circle,var(--b3),transparent 70%);animation:drift 26s ease-in-out infinite"></div>
+  </div>
+
+  <div style="position:relative;display:flex;flex-direction:column;min-height:100vh">
+    <header style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:18px 32px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:42px;height:42px;border-radius:14px;background:var(--card2);border:1px solid rgba(var(--ov),.14);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(47,107,255,.35)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="zg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F6BFF"></stop><stop offset="1" stop-color="#2EE6A8"></stop></linearGradient></defs><path d="M5 5.5h13.5L5.5 18.5H19" stroke="url(#zg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:60;animation:draw 1.6s cubic-bezier(.2,.8,.2,1) both"></path></svg></div>
+        <div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:24px;letter-spacing:-.02em">Zey</div>
+      </div>
+      <nav aria-label="Secciones" style="display:flex;flex-wrap:wrap;gap:4px;padding:5px;border-radius:999px;background:rgba(var(--ov),.07);border:1px solid rgba(var(--ov),.1);font-size:14px;font-weight:600">
+        <a class="pill" href="Main.dc.html" style="padding:10px 16px;border-radius:999px">Panel</a>
+        <a class="pill" href="Productos.dc.html" style="padding:10px 16px;border-radius:999px">Productos</a>
+        <a class="pill" href="Venta.dc.html" style="padding:10px 16px;border-radius:999px">Vender</a>
+        <a class="pill" href="Fragancias.dc.html" style="padding:10px 16px;border-radius:999px">Fragancias</a>
+        <a class="pill" href="Compras.dc.html" style="padding:10px 16px;border-radius:999px">Compras</a>
+        <a class="pill" href="Informes.dc.html" style="padding:10px 16px;border-radius:999px">Informes</a>
+        <a href="Nomina.dc.html" aria-current="page" style="padding:10px 16px;border-radius:999px;background:#FFB627;color:#14112B;text-decoration:none">Nómina</a>
+        <a class="pill" href="Ajustes.dc.html" style="padding:10px 16px;border-radius:999px">Ajustes</a>
+      </nav>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(46,230,168,.14);color:var(--okt);font-size:13px;font-weight:600">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="animation:spin 2s linear infinite"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v5h-5"></path></svg>Sincronizando con Drive
+        </div>
+        <label><span style="position:absolute;left:-9999px">Empresa activa</span>
+          <select style="height:42px;border-radius:999px;border:1px solid rgba(var(--ov),.16);background:var(--card);color:var(--text);padding:0 14px;font:inherit;font-size:14px"><option>[EMPRESA 1]</option><option>[EMPRESA 2]</option></select></label>
+      </div>
+    </header>
+
+    <main style="flex:1;width:100%;max-width:1400px;margin:0 auto;padding:24px 32px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;animation:rise .6s both">
+        <div>
+          <h1 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:42px;letter-spacing:-.035em">Nómina</h1>
+          <p style="margin:6px 0 0;color:var(--muted);font-size:16px">Salarios, comisiones por ventas y pagos de tu equipo. Datos de ejemplo.</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <div role="group" aria-label="Período" style="display:flex;gap:4px;padding:5px;border-radius:999px;background:rgba(var(--ov),.07)">
+            <sc-for list="{{periods}}" as="p" hint-placeholder-count="3"><button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="height:42px;padding:0 16px;border-radius:999px;border:0;font:inherit;font-weight:800;font-size:14px;cursor:pointer;background:{{p.bg}};color:{{p.fg}};transition:all .25s">{{p.label}}</button></sc-for>
+          </div>
+          <button type="button" onClick="{{openNew}}" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#2EE6A8;color:#14112B;font:inherit;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 10px 26px rgba(46,230,168,.35)">+ Nuevo empleado</button>
+        </div>
+      </div>
+
+      <section aria-label="Resumen" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+        <div style="background:#FFB627;color:#14112B;border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:6px;animation:rise .6s both"><span style="font-size:14px;font-weight:700">Total del período</span><span style="font-family:'Bricolage Grotesque',sans-serif;font-size:36px;font-weight:800;font-variant-numeric:tabular-nums">{{total}}</span><span style="font-size:13px;font-weight:700">Neto a pagar</span></div>
+        <div style="background:var(--card);border:1px solid rgba(var(--ov),.08);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:6px;animation:rise .6s .08s both"><span style="font-size:14px;color:var(--muted);font-weight:700">Comisiones por ventas</span><span style="font-family:'Bricolage Grotesque',sans-serif;font-size:32px;font-weight:800;font-variant-numeric:tabular-nums">{{comm}}</span><span style="font-size:13px;color:var(--okt);font-weight:700">Calculadas solas desde Vender</span></div>
+        <div style="background:var(--card);border:1px solid rgba(var(--ov),.08);border-radius:22px;padding:20px;display:flex;align-items:center;gap:16px;animation:rise .6s .16s both">
+          <svg role="img" aria-label="{{ringLabel}}" viewBox="0 0 100 100" style="width:86px;height:86px;flex:none;transform:rotate(-90deg)"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(var(--ov),.1)" stroke-width="12"></circle><circle cx="50" cy="50" r="40" fill="none" stroke="#2EE6A8" stroke-width="12" stroke-linecap="round" stroke-dasharray="{{ring}}" style="transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)"></circle></svg>
+          <div><div style="font-family:'Bricolage Grotesque',sans-serif;font-size:30px;font-weight:800">{{paidN}} de {{empN}}</div><div style="font-size:14px;color:var(--muted);font-weight:700">empleados pagados</div></div>
+        </div>
+      </section>
+
+      <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start">
+        <section aria-label="Empleados" style="flex:999 1 600px;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px">
+          <sc-for list="{{emps}}" as="e" hint-placeholder-count="4">
+            <article class="lift" style="background:var(--card);border:2px solid {{e.ring}};border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;transition:border-color .4s;animation:rise .5s both;animation-delay:{{e.delay}}">
+              <div style="display:flex;align-items:center;gap:12px">
+                <span aria-hidden="true" style="width:48px;height:48px;border-radius:16px;background:{{e.c}};color:#14112B;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center">{{e.ini}}</span>
+                <div style="flex:1;min-width:0"><div style="font-weight:800;font-size:16px">{{e.name}}</div><div style="font-size:13px;color:var(--muted)">{{e.role}}</div></div>
+                <span style="padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800;background:{{e.sbg}};color:{{e.sfg}};transition:all .4s">{{e.status}}</span>
+              </div>
+              <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px">
+                <li style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Salario del período</span><strong style="font-variant-numeric:tabular-nums">{{e.base}}</strong></li>
+                <li style="display:flex;justify-content:space-between"><span style="color:var(--muted)">{{e.commLabel}}</span><strong style="color:var(--okt);font-variant-numeric:tabular-nums">{{e.comm}}</strong></li>
+                <li style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Salud y pensión (8 %)</span><strong style="color:var(--badt);font-variant-numeric:tabular-nums">{{e.ded}}</strong></li>
+              </ul>
+              <div aria-hidden="true" style="height:8px;border-radius:999px;background:rgba(var(--ov),.08);overflow:hidden;display:flex"><span style="width:{{e.wBase}};background:#4CC9F0"></span><span style="width:{{e.wComm}};background:#2EE6A8"></span></div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;padding-top:8px;border-top:1px solid rgba(var(--ov),.1)"><span style="font-weight:700">Neto</span><span style="font-family:'Bricolage Grotesque',sans-serif;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums">{{e.net}}</span></div>
+              <sc-if value="{{e.pending}}" hint-placeholder-val="{{ true }}">
+                <div style="display:flex;gap:8px">
+                  <label style="flex:1"><span style="position:absolute;left:-9999px">{{e.payLabel}}</span><select style="width:100%;height:46px;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:var(--card2);color:var(--text);padding:0 10px;font:inherit;font-size:14px"><option>Transferencia</option><option>Efectivo</option><option>Nequi</option></select></label>
+                  <button type="button" onClick="{{e.pay}}" style="flex:1;height:46px;border-radius:12px;border:0;background:var(--accent);color:var(--text);font:inherit;font-weight:800;font-size:14px;cursor:pointer">Registrar pago</button>
+                </div>
+              </sc-if>
+              <sc-if value="{{e.paid}}" hint-placeholder-val="{{ false }}">
+                <div role="status" style="display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:12px;background:rgba(46,230,168,.14);font-weight:800;font-size:14px;animation:pop .35s both">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2EE6A8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" style="stroke-dasharray:40;animation:draw .6s ease-out both"></path></svg>Pagado · comprobante listo
+                </div>
+              </sc-if>
+            </article>
+          </sc-for>
+        </section>
+
+        <aside style="flex:1 1 300px;max-width:400px;display:flex;flex-direction:column;gap:14px">
+          <section style="background:var(--card);border:1px solid rgba(var(--ov),.08);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:10px">
+            <h2 style="margin:0;font-size:17px;font-weight:800">Historial de pagos</h2>
+            <ul aria-live="polite" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{hist}}" as="h" hint-placeholder-count="4"><li style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(var(--ov),.05);animation:pop .35s both"><span aria-hidden="true" style="width:10px;height:10px;border-radius:50%;background:{{h.c}}"></span><span style="flex:1;min-width:0"><span style="display:block;font-weight:700;font-size:14px">{{h.who}}</span><span style="display:block;font-size:12px;color:var(--muted)">{{h.when}}</span></span><strong style="font-variant-numeric:tabular-nums">{{h.amt}}</strong></li></sc-for>
+            </ul>
+            <button type="button" style="height:44px;border-radius:12px;border:1px solid rgba(var(--ov),.2);background:transparent;color:var(--text);font:inherit;font-weight:800;font-size:14px;cursor:pointer">Exportar nómina a Excel</button>
+          </section>
+          <section style="border-radius:22px;padding:18px;border:1px dashed rgba(var(--ov),.25);display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.45">
+            <strong style="font-size:14px">Para tener en cuenta</strong>
+            <span style="color:var(--muted)">Este módulo lleva el control interno de pagos. La nómina electrónica ante la DIAN se hace con un proveedor autorizado; Zey puede exportarle los datos.</span>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <sc-if value="{{newOpen}}" hint-placeholder-val="{{ false }}">
+      <div style="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10">
+        <div role="dialog" aria-modal="true" aria-label="Nuevo empleado" style="width:100%;max-width:520px;background:var(--card2);border:1px solid rgba(var(--ov),.12);border-radius:26px;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;animation:pop .3s cubic-bezier(.2,.8,.2,1) both">
+          <h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:800">Nuevo empleado</h2>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)">Nombre<input value="{{ne.name}}" onChange="{{ne.setName}}" placeholder="Nombre completo" style="height:46px;box-sizing:border-box;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:var(--card);color:var(--text);padding:0 12px;font:inherit;font-size:15px"></label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)">Cargo<input value="{{ne.role}}" onChange="{{ne.setRole}}" placeholder="Asesora de ventas" style="height:46px;box-sizing:border-box;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:var(--card);color:var(--text);padding:0 12px;font:inherit;font-size:15px"></label>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)">Salario mensual<input inputmode="numeric" value="{{ne.sal}}" onChange="{{ne.setSal}}" placeholder="1600000" style="height:46px;box-sizing:border-box;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:var(--card);color:var(--text);padding:0 12px;font:inherit;font-size:15px"></label>
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)">Comisión por ventas (%)<input inputmode="numeric" value="{{ne.pct}}" onChange="{{ne.setPct}}" placeholder="3" style="height:46px;box-sizing:border-box;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:var(--card);color:var(--text);padding:0 12px;font:inherit;font-size:15px"></label>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <button type="button" onClick="{{closeNew}}" style="flex:1;height:48px;border-radius:14px;border:1px solid rgba(var(--ov),.2);background:transparent;color:var(--text);font:inherit;font-weight:800;font-size:14px;cursor:pointer">Cancelar</button>
+            <button type="button" onClick="{{saveNew}}" style="flex:1;height:48px;border-radius:14px;border:0;background:#2EE6A8;color:#14112B;font:inherit;font-weight:800;font-size:14px;cursor:pointer">Guardar</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["morado","electrico","oceano","energia","claro"],"default":"morado"},"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  zeyTheme() {
+    if (!this._zi) { this._zi = 1; const rd = () => { try { return localStorage.getItem('zey-theme'); } catch (e) { return null; } }; this._zt = rd(); this._zl = () => { this._zt = rd(); this.forceUpdate(); }; try { window.addEventListener('storage', this._zl); } catch (e) {} }
+    return 't-' + (this.props.tema || this._zt || 'morado');
+  }
+  constructor(p) {
+    super(p);
+    this.state = { per: 1, paid: {}, newOpen: false, ne: { name: '', role: '', sal: '', pct: '' }, hist: [['[ADMINISTRADORA]', '1ª quincena nov · transferencia', 1104000, '#2EE6A8'], ['[VENDEDOR 1]', '1ª quincena nov · Nequi', 1043000, '#4CC9F0']],
+      emps: [['[ADMINISTRADORA]', 'Administradora', 2400000, 0, 0], ['[VENDEDOR 1]', 'Asesora de ventas', 1600000, 3, 18500000], ['[VENDEDOR 2]', 'Asesor de ventas', 1600000, 3, 14200000], ['[BODEGA]', 'Auxiliar de bodega', 1500000, 0, 0]] };
+  }
+  renderVals() {
+    const st = this.state, money = (n) => '$ ' + Math.round(n).toLocaleString('es-CO');
+    const P = [['1ª quincena', 0.5, 0.5], ['2ª quincena', 0.5, 0.5], ['Mes completo', 1, 1]];
+    const per = P[st.per], C = ['#2EE6A8', '#4CC9F0', '#F15BB5', '#FFB627', '#9B5DE5', '#FF6B6B'];
+    const num = (v) => parseInt(String(v).replace(/\D/g, '')) || 0;
+    const rows = st.emps.map((e, i) => { const base = e[2] * per[1], comm = e[4] * per[2] * e[3] / 100, ded = base * 0.08, net = base + comm - ded; const key = st.per + '-' + i; return { e, i, base, comm, ded, net, key, paid: !!st.paid[key] }; });
+    const total = rows.reduce((a, r) => a + r.net, 0), comm = rows.reduce((a, r) => a + r.comm, 0), paidN = rows.filter(r => r.paid).length;
+    const circ = 2 * Math.PI * 40;
+    const setNE = (k) => (ev) => this.setState({ ne: { ...st.ne, [k]: ev.target.value } });
+    return { themeClass: this.zeyTheme(),
+      periods: P.map((p, i) => ({ label: p[0], on: i === st.per ? 'true' : 'false', bg: i === st.per ? '#FFB627' : 'transparent', fg: i === st.per ? '#14112B' : 'var(--text)', pick: () => this.setState({ per: i }) })),
+      total: money(total), comm: money(comm), paidN, empN: rows.length,
+      ring: (circ * paidN / Math.max(rows.length, 1)) + ' ' + circ, ringLabel: paidN + ' de ' + rows.length + ' empleados pagados',
+      emps: rows.map((r, k) => { const mx = Math.max(r.base + r.comm, 1); return {
+        name: r.e[0], role: r.e[1], ini: r.e[1][0], c: C[r.i % C.length], delay: (k * 80) + 'ms',
+        base: money(r.base), comm: money(r.comm), ded: '− ' + money(r.ded), net: money(r.net),
+        commLabel: r.e[3] ? 'Comisión ' + r.e[3] + ' % de ' + money(r.e[4] * per[2]) : 'Sin comisión',
+        wBase: (r.base / mx * 100) + '%', wComm: (r.comm / mx * 100) + '%',
+        pending: !r.paid, paid: r.paid, status: r.paid ? 'Pagado' : 'Pendiente', sbg: r.paid ? 'rgba(46,230,168,.18)' : 'rgba(255,182,39,.18)', sfg: r.paid ? 'var(--okt)' : 'var(--warnt)', ring: r.paid ? 'rgba(46,230,168,.6)' : 'transparent',
+        payLabel: 'Medio de pago para ' + r.e[0],
+        pay: () => { const p = { ...st.paid }; p[r.key] = 1; this.setState({ paid: p, hist: [[r.e[0], per[0] + ' · ahora mismo', r.net, C[r.i % C.length]]].concat(st.hist) }); }
+      }; }),
+      hist: st.hist.slice(0, 6).map(h => ({ who: h[0], when: h[1], amt: money(h[2]), c: h[3] })),
+      newOpen: st.newOpen, openNew: () => this.setState({ newOpen: true }), closeNew: () => this.setState({ newOpen: false }),
+      ne: { ...st.ne, setName: setNE('name'), setRole: setNE('role'), setSal: setNE('sal'), setPct: setNE('pct') },
+      saveNew: () => { const n = st.ne.name.trim(); if (!n) return; this.setState({ emps: st.emps.concat([[n, st.ne.role.trim() || 'Empleado', num(st.ne.sal), num(st.ne.pct), num(st.ne.pct) ? 12000000 : 0]]), newOpen: false, ne: { name: '', role: '', sal: '', pct: '' } }); }
+    };
+  }
+}
+</script>
+
+</body>
+</html>

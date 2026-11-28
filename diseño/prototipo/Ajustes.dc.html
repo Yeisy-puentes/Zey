@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ajustes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.t-morado{--bg:#14112B;--card:#201C3D;--card2:#2A2550;--text:#FFFFFF;--muted:#C9C4E6;--ov:255,255,255;--accent:#9B5DE5;--b1:rgba(155,93,229,.55);--b2:rgba(46,230,168,.32);--b3:rgba(255,107,107,.35);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#2EE6A8}
+.t-electrico{--bg:#060B22;--card:#0E1838;--card2:#15234D;--text:#FFFFFF;--muted:#BCC8EC;--ov:255,255,255;--accent:#2F6BFF;--b1:rgba(47,107,255,.6);--b2:rgba(76,201,240,.35);--b3:rgba(110,80,255,.32);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#6FB1FF}
+.t-oceano{--bg:#03202D;--card:#082F41;--card2:#0D3A50;--text:#FFFFFF;--muted:#B6D6E2;--ov:255,255,255;--accent:#0B8C99;--b1:rgba(14,165,178,.55);--b2:rgba(46,230,168,.3);--b3:rgba(76,201,240,.3);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#5EEAD4}
+.t-energia{--bg:#0A1636;--card:#12224D;--card2:#192D5F;--text:#FFFFFF;--muted:#C2CCEA;--ov:255,255,255;--accent:#2F6BFF;--b1:rgba(47,107,255,.55);--b2:rgba(255,182,39,.35);--b3:rgba(255,107,107,.38);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#FFB627}
+.t-claro{--bg:#EDF2FA;--card:#FFFFFF;--card2:#F5F8FD;--text:#10213A;--muted:#46546E;--ov:16,33,58;--accent:#2F6BFF;--b1:rgba(47,107,255,.2);--b2:rgba(46,230,168,.2);--b3:rgba(255,182,39,.2);--okt:#0D6E4C;--warnt:#7A5000;--badt:#A82828;--link:#1F5FD6}
+body{margin:0;font-family:'DM Sans',system-ui,sans-serif;color:var(--text);background:var(--bg)}
+a{color:var(--link)}a:hover{opacity:.8}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #FFB627;outline-offset:2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fill{from{transform:translateY(100%)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(60px,-40px) scale(1.1)}66%{transform:translate(-40px,30px) scale(.95)}}
+@keyframes bubble{0%{transform:translateY(0);opacity:0}20%{opacity:.8}100%{transform:translateY(-120px);opacity:0}}
+@keyframes ticker{to{transform:translateX(-50%)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,.6)}50%{box-shadow:0 0 0 12px rgba(255,107,107,0)}}
+@keyframes draw{from{stroke-dashoffset:600}}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}
+.tank{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}.tank:hover{transform:translateY(-8px) rotate(-1.5deg);box-shadow:0 20px 40px rgba(0,0,0,.35)}
+.lift{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}.lift:hover{transform:translateY(-5px);box-shadow:0 16px 32px rgba(0,0,0,.3)}
+.pill{color:var(--muted);text-decoration:none;transition:background .2s,transform .2s}.pill:hover{background:rgba(var(--ov),.12);transform:translateY(-2px);color:var(--text)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="position:relative;min-height:100vh;background:var(--bg);color:var(--text);overflow:hidden;transition:background .5s">
+  <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none">
+    <div style="position:absolute;width:520px;height:520px;border-radius:50%;left:-120px;top:-160px;background:radial-gradient(circle,var(--b1),transparent 70%);animation:drift 18s ease-in-out infinite"></div>
+    <div style="position:absolute;width:460px;height:460px;border-radius:50%;right:-100px;top:120px;background:radial-gradient(circle,var(--b2),transparent 70%);animation:drift 22s ease-in-out infinite reverse"></div>
+    <div style="position:absolute;width:520px;height:520px;border-radius:50%;left:35%;bottom:-260px;background:radial-gradient(circle,var(--b3),transparent 70%);animation:drift 26s ease-in-out infinite"></div>
+  </div>
+
+  <div style="position:relative;display:flex;flex-direction:column;min-height:100vh">
+    <header style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:18px 32px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:42px;height:42px;border-radius:14px;background:var(--card2);border:1px solid rgba(var(--ov),.14);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(47,107,255,.35)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="zg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F6BFF"></stop><stop offset="1" stop-color="#2EE6A8"></stop></linearGradient></defs><path d="M5 5.5h13.5L5.5 18.5H19" stroke="url(#zg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:60;animation:draw 1.6s cubic-bezier(.2,.8,.2,1) both"></path></svg></div>
+        <div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:24px;letter-spacing:-.02em">Zey</div>
+      </div>
+      <nav aria-label="Secciones" style="display:flex;flex-wrap:wrap;gap:4px;padding:5px;border-radius:999px;background:rgba(var(--ov),.07);border:1px solid rgba(var(--ov),.1);font-size:14px;font-weight:600">
+        <a class="pill" href="Main.dc.html" style="padding:10px 16px;border-radius:999px">Panel</a>
+        <a class="pill" href="Productos.dc.html" style="padding:10px 16px;border-radius:999px">Productos</a>
+        <a class="pill" href="Venta.dc.html" style="padding:10px 16px;border-radius:999px">Vender</a>
+        <a class="pill" href="Fragancias.dc.html" style="padding:10px 16px;border-radius:999px">Fragancias</a>
+        <a class="pill" href="Compras.dc.html" style="padding:10px 16px;border-radius:999px">Compras</a>
+        <a class="pill" href="Informes.dc.html" style="padding:10px 16px;border-radius:999px">Informes</a>
+        <a class="pill" href="Nomina.dc.html" style="padding:10px 16px;border-radius:999px">Nómina</a>
+        <a href="Ajustes.dc.html" aria-current="page" style="padding:10px 16px;border-radius:999px;background:#FFB627;color:#14112B;text-decoration:none">Ajustes</a>
+      </nav>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(46,230,168,.14);color:var(--okt);font-size:13px;font-weight:600">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="animation:spin 2s linear infinite"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v5h-5"></path></svg>Sincronizando con Drive
+        </div>
+        <label><span style="position:absolute;left:-9999px">Empresa activa</span>
+          <select style="height:42px;border-radius:999px;border:1px solid rgba(var(--ov),.16);background:var(--card);color:var(--text);padding:0 14px;font:inherit;font-size:14px"><option>[EMPRESA 1]</option><option>[EMPRESA 2]</option></select></label>
+      </div>
+    </header>
+
+    <main style="flex:1;width:100%;max-width:1400px;margin:0 auto;padding:24px 32px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+      <div style="animation:rise .6s both">
+        <h1 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:42px;letter-spacing:-.035em">Ajustes</h1>
+        <p style="margin:6px 0 0;color:var(--muted);font-size:16px">Todo se configura aquí: apariencia, catálogo, usuarios, copias y datos de tu empresa.</p>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start">
+        <div role="group" aria-label="Secciones de ajustes" style="flex:1 1 220px;max-width:260px;display:flex;flex-direction:column;gap:8px">
+          <sc-for list="{{secs}}" as="s" hint-placeholder-count="6">
+            <button type="button" onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="display:flex;align-items:center;gap:12px;min-height:54px;padding:0 16px;border-radius:18px;border:0;font:inherit;font-size:15px;font-weight:800;cursor:pointer;text-align:left;background:{{s.bg}};color:{{s.fg}};transition:all .25s"><span aria-hidden="true" style="width:12px;height:12px;border-radius:4px;background:{{s.c}}"></span>{{s.label}}</button>
+          </sc-for>
+        </div>
+        <div style="flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:16px">
+
+          <sc-if value="{{isApa}}" hint-placeholder-val="{{ true }}">
+            <section style="background:var(--card);border:1px solid rgba(var(--ov),.08);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:16px;animation:pop .35s both">
+              <div><h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:800">Tema de Zey</h2><p style="margin:4px 0 0;color:var(--muted);font-size:14px">Se aplica a toda la app. Los colores de estado no cambian: menta bien, amarillo stock bajo, coral agotado.</p></div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">
+                <sc-for list="{{themes}}" as="t" hint-placeholder-count="5">
+                  <button type="button" class="lift" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="text-align:left;font:inherit;cursor:pointer;border-radius:20px;padding:10px;border:3px solid {{t.ring}};background:var(--card2);color:var(--text);display:flex;flex-direction:column;gap:10px">
+                    <span aria-hidden="true" style="height:110px;border-radius:14px;background:{{t.bg}};padding:10px;box-sizing:border-box;display:flex;gap:8px;position:relative;overflow:hidden">
+                      <span style="position:absolute;width:90px;height:90px;border-radius:50%;right:-20px;top:-30px;background:{{t.blob}};filter:blur(14px)"></span>
+                      <span style="width:30%;border-radius:8px;background:{{t.card}}"></span>
+                      <span style="flex:1;display:flex;flex-direction:column;gap:6px"><span style="height:12px;width:70%;border-radius:4px;background:{{t.ink}}"></span><span style="flex:1;border-radius:8px;background:{{t.card}};display:flex;align-items:flex-end;gap:4px;padding:6px"><span style="flex:1;height:40%;border-radius:3px;background:#2EE6A8"></span><span style="flex:1;height:70%;border-radius:3px;background:{{t.acc}}"></span><span style="flex:1;height:55%;border-radius:3px;background:#FFB627"></span></span></span>
+                    </span>
+                    <span style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:15px">{{t.name}}</strong><sc-if value="{{t.sel}}" hint-placeholder-val="{{ false }}"><span style="padding:3px 10px;border-radius:999px;background:#2EE6A8;color:#14112B;font-size:12px;font-weight:800;animation:pop .25s both">En uso</span></sc-if></span>
+                    <span style="font-size:12px;color:var(--muted)">{{t.desc}}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </section>
+          </sc-if>
+
+          <sc-if value="{{isCat}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:16px;animation:pop .35s both">
+              <section style="background:var(--card);border:1px solid rgba(var(--ov),.08);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:12px">
+                <div><h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:800">Categorías</h2><p style="margin:4px 0 0;color:var(--muted);font-size:14px">Con estas se arman solos los filtros de Vender e Informes.</p></div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                  <sc-for list="{{cats}}" as="c" hint-placeholder-count="6"><span style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 14px;border-radius:999px;background:{{c.c}};color:#14112B;font-weight:800;font-size:14px;animation:pop .25s both">{{c.name}}<button type="button" onClick="{{c.del}}" aria-label="{{c.delLabel}}" style="width:30px;height:30px;border-radius:50%;border:0;background:rgba(20,17,43,.15);color:#14112B;font:inherit;font-weight:800;cursor:pointer">×</button></span></sc-for>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <label style="flex:1 1 220px"><span style="position:absolute;left:-9999px">Nueva categoría</span><input value="{{newCat}}" onChange="{{typeCat}}" placeholder="Ej. Lámparas, Aceites aromáticos" style="width:100%;height:46px;box-sizing:border-box;border-radius:14px;border:1px solid rgba(var(--ov),.16);background:var(--card2);color:var(--text);padding:0 14px;font:inherit;font-size:15px"></label>
+                  <button type="button" onClick="{{addCat}}" style="height:46px;padding:0 20px;border-radius:14px;border:0;background:#2EE6A8;color:#14112B;font:inherit;font-weight:800;font-size:14px;cursor:pointer">Agregar categoría</button>
+                </div>
+              </section>
+
+              <section style="background:var(--card);border:1px solid rgba(var(--ov),.08);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:12px">
+                <h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:800">Productos</h2>
+                <div style="overflow-x:auto">
+                  <table style="width:100%;border-collapse:collapse;min-width:620px;font-size:14px">
+                    <thead><tr style="text-align:left;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em"><th style="padding:8px">Producto</th><th style="padding:8px">Categoría</th><th style="padding:8px;text-align:right">Precio</th><th style="padding:8px;text-align:right">Existencias</th></tr></thead>
+                    <tbody>
+                      <sc-for list="{{prods}}" as="p" hint-placeholder-count="6"><tr style="border-top:1px solid rgba(var(--ov),.08);animation:rise .35s both"><td style="padding:10px 8px;font-weight:700">{{p.name}}</td><td style="padding:10px 8px"><span style="display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:10px;height:10px;border-radius:3px;background:{{p.c}}"></span>{{p.cat}}</span></td><td style="padding:10px 8px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums">{{p.price}}</td><td style="padding:10px 8px;text-align:right;font-variant-numeric:tabular-nums">{{p.stock}}</td></tr></sc-for>
+                    </tbody>
+                  </table>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end;padding:12px;border-radius:16px;background:rgba(var(--ov),.05)">
+                  <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Nombre<input value="{{np.name}}" onChange="{{np.setName}}" placeholder="Lámpara aromática" style="height:44px;box-sizing:border-box;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:var(--card2);color:var(--text);padding:0 12px;font:inherit;font-size:14px"></label>
+                  <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Categoría<select value="{{np.cat}}" onChange="{{np.setCat}}" style="height:44px;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:var(--card2);color:var(--text);padding:0 10px;font:inherit;font-size:14px"><sc-for list="{{cats}}" as="c" hint-placeholder-count="6"><option value="{{c.name}}">{{c.name}}</option></sc-for></select></label>
+                  <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Precio<input inputmode="numeric" value="{{np.price}}" onChange="{{np.setPrice}}" placeholder="45000" style="height:44px;box-sizing:border-box;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:var(--card2);color:var(--text);padding:0 12px;font:inherit;font-size:14px"></label>
+                  <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Existencias<input inputmode="numeric" value="{{np.stock}}" onChange="{{np.setStock}}" placeholder="10" style="height:44px;box-sizing:border-box;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:var(--card2);color:var(--text);padding:0 12px;font:inherit;font-size:14px"></label>
+                  <button type="button" onClick="{{addProd}}" style="height:44px;border-radius:12px;border:0;background:#2EE6A8;color:#14112B;font:inherit;font-weight:800;font-size:14px;cursor:pointer">+ Agregar producto</button>
+                </div>
+              </section>
+
+              <section style="background:var(--card);border:1px solid rgba(var(--ov),.08);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:12px">
+                <h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:800">Promociones y regalos</h2>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">
+                  <sc-for list="{{promos}}" as="p" hint-placeholder-count="3"><div class="lift" style="border-radius:18px;padding:16px;background:{{p.c}};color:#14112B;display:flex;flex-direction:column;gap:6px;animation:pop .3s both"><span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em">{{p.kind}}</span><strong style="font-size:17px">{{p.name}}</strong><span style="font-size:13px;font-weight:600">{{p.inc}}</span><span style="font-family:'Bricolage Grotesque',sans-serif;font-size:22px;font-weight:800">{{p.price}}</span></div></sc-for>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end;padding:12px;border-radius:16px;background:rgba(var(--ov),.05)">
+                  <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Tipo<select value="{{npr.kind}}" onChange="{{npr.setKind}}" style="height:44px;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:var(--card2);color:var(--text);padding:0 10px;font:inherit;font-size:14px"><option>Promoción</option><option>Regalo</option><option>Combo</option></select></label>
+                  <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Nombre<input value="{{npr.name}}" onChange="{{npr.setName}}" placeholder="Día de la madre" style="height:44px;box-sizing:border-box;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:var(--card2);color:var(--text);padding:0 12px;font:inherit;font-size:14px"></label>
+                  <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Qué incluye<input value="{{npr.inc}}" onChange="{{npr.setInc}}" placeholder="Perfume 50 ml + crema" style="height:44px;box-sizing:border-box;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:var(--card2);color:var(--text);padding:0 12px;font:inherit;font-size:14px"></label>
+                  <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--muted)">Precio<input inputmode="numeric" value="{{npr.price}}" onChange="{{npr.setPrice}}" placeholder="89000" style="height:44px;box-sizing:border-box;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:var(--card2);color:var(--text);padding:0 12px;font:inherit;font-size:14px"></label>
+                  <button type="button" onClick="{{addPromo}}" style="height:44px;border-radius:12px;border:0;background:#FFB627;color:#14112B;font:inherit;font-weight:800;font-size:14px;cursor:pointer">+ Crear</button>
+                </div>
+              </section>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{isRol}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:16px;animation:pop .35s both">
+              <section style="background:var(--card);border:1px solid rgba(var(--ov),.08);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:14px">
+                <div><h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:800">Roles y permisos</h2><p style="margin:4px 0 0;color:var(--muted);font-size:14px">Elige un rol y marca lo que puede hacer. Puedes crear los que necesites.</p></div>
+                <div role="group" aria-label="Roles" style="display:flex;flex-wrap:wrap;gap:8px">
+                  <sc-for list="{{roles}}" as="r" hint-placeholder-count="4"><button type="button" onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="height:44px;padding:0 16px;border-radius:999px;border:2px solid {{r.c}};background:{{r.bg}};color:{{r.fg}};font:inherit;font-weight:800;font-size:14px;cursor:pointer;transition:all .25s">{{r.name}}</button></sc-for>
+                  <label style="display:flex;gap:6px"><span style="position:absolute;left:-9999px">Nombre del nuevo rol</span><input value="{{newRol}}" onChange="{{typeRol}}" placeholder="Nuevo rol" style="width:150px;height:44px;box-sizing:border-box;border-radius:999px;border:1px dashed rgba(var(--ov),.3);background:transparent;color:var(--text);padding:0 14px;font:inherit;font-size:14px"></label>
+                  <button type="button" onClick="{{addRol}}" style="height:44px;padding:0 16px;border-radius:999px;border:0;background:#2EE6A8;color:#14112B;font:inherit;font-weight:800;font-size:14px;cursor:pointer">Crear</button>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">
+                  <sc-for list="{{perms}}" as="p" hint-placeholder-count="9"><label style="display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border-radius:14px;background:{{p.bg}};cursor:pointer;font-size:14px;font-weight:700;transition:background .25s"><input type="checkbox" checked="{{p.on}}" onChange="{{p.toggle}}" style="width:20px;height:20px;accent-color:#2EE6A8">{{p.label}}</label></sc-for>
+                </div>
+              </section>
+              <section style="background:var(--card);border:1px solid rgba(var(--ov),.08);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:10px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:22px;font-weight:800">Usuarios</h2><button type="button" style="height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--accent);color:var(--text);font:inherit;font-weight:800;font-size:14px;cursor:pointer">+ Invitar usuario</button></div>
+                <sc-for list="{{users}}" as="u" hint-placeholder-count="3">
+                  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px;border-radius:16px;background:rgba(var(--ov),.05)">
+                    <span aria-hidden="true" style="width:42px;height:42px;border-radius:50%;background:{{u.c}};color:#14112B;font-weight:800;display:flex;align-items:center;justify-content:center">{{u.ini}}</span>
+                    <div style="flex:1;min-width:140px;font-weight:800">{{u.name}}</div>
+                    <label><span style="position:absolute;left:-9999px">{{u.rolLabel}}</span><select style="height:42px;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:var(--card2);color:var(--text);padding:0 10px;font:inherit;font-size:14px"><sc-for list="{{u.opts}}" as="o" hint-placeholder-count="4"><option selected="{{o.sel}}">{{o.name}}</option></sc-for></select></label>
+                  </div>
+                </sc-for>
+              </section>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{isEmp}}" hint-placeholder-val="{{ false }}">
+            <section style="background:var(--card);border:1px solid rgba(var(--ov),.08);border-radius:24px;padding:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;animation:pop .35s both">
+              <div style="grid-column:1/-1;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px;border-radius:18px;background:rgba(var(--ov),.05)">
+                <div style="width:84px;height:84px;border-radius:22px;border:2px dashed rgba(var(--ov),.3);display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-size:34px;font-weight:800;background:var(--card2)">{{ini}}</div>
+                <div style="flex:1;min-width:200px"><div style="font-weight:800;font-size:16px">Logo de la empresa</div><div style="font-size:13px;color:var(--muted)">PNG o JPG. Sale en el encabezado, recibos e informes.</div></div>
+                <button type="button" style="height:46px;padding:0 18px;border-radius:14px;border:0;background:var(--accent);color:var(--text);font:inherit;font-weight:800;font-size:14px;cursor:pointer">Subir logo</button>
+              </div>
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)">Nombre de la empresa<input value="{{bizName}}" onChange="{{typeBiz}}" style="height:48px;box-sizing:border-box;border-radius:14px;border:1px solid rgba(var(--ov),.16);background:var(--card2);padding:0 12px;font:inherit;font-size:15px;color:var(--text)"></label>
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)">NIT<input value="[NIT]" style="height:48px;box-sizing:border-box;border-radius:14px;border:1px solid rgba(var(--ov),.16);background:var(--card2);padding:0 12px;font:inherit;font-size:15px;color:var(--text)"></label>
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)">Dirección<input value="[DIRECCIÓN]" style="height:48px;box-sizing:border-box;border-radius:14px;border:1px solid rgba(var(--ov),.16);background:var(--card2);padding:0 12px;font:inherit;font-size:15px;color:var(--text)"></label>
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)">Teléfono / WhatsApp<input value="[TELÉFONO]" style="height:48px;box-sizing:border-box;border-radius:14px;border:1px solid rgba(var(--ov),.16);background:var(--card2);padding:0 12px;font:inherit;font-size:15px;color:var(--text)"></label>
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)">Mensaje al pie del recibo<input value="¡Gracias por tu compra!" style="height:48px;box-sizing:border-box;border-radius:14px;border:1px solid rgba(var(--ov),.16);background:var(--card2);padding:0 12px;font:inherit;font-size:15px;color:var(--text)"></label>
+              <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)">Impresora de recibos<select style="height:48px;border-radius:14px;border:1px solid rgba(var(--ov),.16);background:var(--card2);padding:0 12px;font:inherit;font-size:15px;color:var(--text)"><option>Térmica 80 mm</option><option>Térmica 58 mm</option><option>Carta</option></select></label>
+              <div style="grid-column:1/-1;padding:16px;border-radius:18px;border:1px solid rgba(var(--ov),.12);display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:var(--muted);font-weight:700">Así se verá en el recibo</span><strong style="font-family:'Bricolage Grotesque',sans-serif;font-size:24px">{{bizName}}</strong><span style="font-size:13px;color:var(--muted)">NIT [NIT] · [DIRECCIÓN]</span></div>
+              <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:8px"><h3 style="margin:8px 0 0;font-size:16px;font-weight:800">Otras empresas en esta app</h3>
+                <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{emps}}" as="e" hint-placeholder-count="3"><span style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:14px;background:{{e.c}};color:#14112B;font-weight:800;font-size:14px">{{e.name}} · {{e.kind}}</span></sc-for><button type="button" style="height:44px;padding:0 16px;border-radius:14px;border:2px dashed rgba(var(--ov),.3);background:transparent;color:var(--text);font:inherit;font-weight:800;font-size:14px;cursor:pointer">+ Agregar empresa</button></div>
+              </div>
+            </section>
+          </sc-if>
+          <sc-if value="{{isDrive}}" hint-placeholder-val="{{ true }}">
+            <section style="background:var(--card);border:1px solid rgba(var(--ov),.08);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:18px;animation:pop .35s both">
+              <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+                <div style="position:relative;width:86px;height:86px;flex:none">
+                  <div aria-hidden="true" style="position:absolute;inset:0;border-radius:50%;border:4px solid rgba(46,230,168,.25);border-top-color:#2EE6A8;animation:spin {{spin}} linear infinite"></div>
+                  <div style="position:absolute;inset:14px;border-radius:50%;background:#2EE6A8;display:flex;align-items:center;justify-content:center">
+                    <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#14112B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 10 4 4 0 0 1 18 18z"></path><path d="M12 11v6"></path><path d="M9.5 13.5L12 11l2.5 2.5"></path></svg>
+                  </div>
+                </div>
+                <div style="flex:1;min-width:220px">
+                  <h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:26px;font-weight:800">Google Drive conectado</h2>
+                  <div style="font-size:14px;color:var(--muted);margin-top:4px">Cuenta: [CORREO]@gmail.com · Carpeta: Zey / [EMPRESA 1]</div>
+                </div>
+                <button type="button" onClick="{{backup}}" style="height:54px;padding:0 24px;border-radius:18px;border:0;background:#2EE6A8;color:#14112B;font:inherit;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 12px 28px rgba(46,230,168,.35)">{{btn}}</button>
+              </div>
+              <div role="progressbar" aria-label="Progreso de la copia" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{prog}}" style="height:14px;border-radius:999px;background:rgba(var(--ov),.08);overflow:hidden"><div style="height:100%;width:{{progW}};background:#2EE6A8;box-shadow:0 0 16px #2EE6A8;border-radius:999px;transition:width .25s linear"></div></div>
+              <div aria-live="polite" style="font-size:14px;font-weight:700;color:var(--okt)">{{status}}</div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+                <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)">Frecuencia de copia
+                  <select style="height:48px;border-radius:14px;border:1px solid rgba(var(--ov),.16);background:var(--card2);color:var(--text);padding:0 12px;font:inherit;font-size:14px"><option>Cada hora</option><option>Al cerrar la caja</option><option>Una vez al día</option></select></label>
+                <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)">Qué se sube
+                  <select style="height:48px;border-radius:14px;border:1px solid rgba(var(--ov),.16);background:var(--card2);color:var(--text);padding:0 12px;font:inherit;font-size:14px"><option>Base de datos + informes</option><option>Solo base de datos</option><option>Solo informes</option></select></label>
+                <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)">Guardar copias de
+                  <select style="height:48px;border-radius:14px;border:1px solid rgba(var(--ov),.16);background:var(--card2);color:var(--text);padding:0 12px;font:inherit;font-size:14px"><option>Últimos 30 días</option><option>Últimos 90 días</option><option>Siempre</option></select></label>
+              </div>
+              <h3 style="margin:4px 0 0;font-size:16px;font-weight:800">Copias recientes</h3>
+              <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px">
+                <sc-for list="{{hist}}" as="h" hint-placeholder-count="4">
+                  <li style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(var(--ov),.05);animation:rise .4s both;animation-delay:{{h.delay}}">
+                    <span aria-hidden="true" style="width:10px;height:10px;border-radius:50%;background:#2EE6A8"></span>
+                    <span style="flex:1;font-weight:600;font-size:14px">{{h.when}}</span><span style="font-size:13px;color:var(--muted)">{{h.size}}</span>
+                    <button type="button" style="height:40px;padding:0 14px;border-radius:12px;border:1px solid rgba(var(--ov),.2);background:transparent;color:var(--text);font:inherit;font-weight:700;font-size:13px;cursor:pointer">Restaurar</button>
+                  </li>
+                </sc-for>
+              </ul>
+            </section>
+          </sc-if>
+
+        </div>
+      </div>
+    </main>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["morado","electrico","oceano","energia","claro"],"default":"morado"},"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  zeyTheme() {
+    if (!this._zi) { this._zi = 1; const rd = () => { try { return localStorage.getItem('zey-theme'); } catch (e) { return null; } }; this._zt = rd(); this._zl = () => { this._zt = rd(); this.forceUpdate(); }; try { window.addEventListener('storage', this._zl); } catch (e) {} }
+    return 't-' + (this.props.tema || this._zt || 'morado');
+  }
+  constructor(p) {
+    super(p);
+    this.state = { sec: 0, prog: 100, run: false, extra: 0, newCat: '', newRol: '', rol: 0, bizName: '[NOMBRE DE LA PERFUMERÍA]',
+      cats: [['Fragancias', '#F15BB5'], ['Splash y body mist', '#FF6B6B'], ['Cremas', '#FFB627'], ['Maquillaje', '#9B5DE5'], ['Lámparas', '#4CC9F0'], ['Aceites aromáticos', '#2EE6A8']],
+      prods: [['Body mist vainilla 250 ml', 'Splash y body mist', 45000, 0], ['Crema humectante karité', 'Cremas', 52000, 22], ['Labial mate rojo', 'Maquillaje', 34000, 40], ['Lámpara aromática cerámica', 'Lámparas', 89000, 6], ['Aceite para lámpara lavanda 30 ml', 'Aceites aromáticos', 18000, 25]],
+      np: { name: '', cat: 'Lámparas', price: '', stock: '' },
+      promos: [['Regalo', 'Set perfume + crema', 'Fragancia 50 ml + crema karité', 215000], ['Promoción', '2x1 en body mist', 'Lleva 2, paga 1 (vainilla o coco)', 45000], ['Combo', 'Kit lámpara aromática', 'Lámpara + 2 aceites de 30 ml', 115000]],
+      npr: { kind: 'Promoción', name: '', inc: '', price: '' },
+      roles: [['Administrador', [1, 1, 1, 1, 1, 1, 1, 1, 1]], ['Vendedor', [1, 1, 0, 0, 0, 0, 0, 0, 1]], ['Bodega', [0, 1, 1, 1, 0, 0, 0, 0, 0]], ['Contador', [0, 0, 0, 0, 1, 1, 0, 0, 0]]] };
+  }
+  componentWillUnmount() { clearInterval(this.iv); }
+  renderVals() {
+    const st = this.state, money = (n) => '$ ' + Math.round(n).toLocaleString('es-CO');
+    const S = [['Apariencia', '#9B5DE5'], ['Catálogo', '#F15BB5'], ['Roles y usuarios', '#4CC9F0'], ['Empresa', '#FFB627'], ['Copias en Drive', '#2EE6A8']];
+    const TH = [['morado', 'Morado vivo', 'El original: morado con colores vivos.', '#14112B', 'var(--card)', '#9B5DE5', 'rgba(155,93,229,.8)', 'var(--text)'], ['electrico', 'Azul eléctrico', 'Azul noche con un azul brillante.', '#060B22', '#0E1838', '#2F6BFF', 'rgba(47,107,255,.9)', 'var(--text)'], ['oceano', 'Azul océano', 'Azul profundo con turquesa, tranquilo.', '#03202D', '#082F41', '#0EA5B2', 'rgba(14,165,178,.9)', 'var(--text)'], ['energia', 'Azul con energía', 'Azul con mango y coral para resaltar.', '#0A1636', '#12224D', '#2F6BFF', 'rgba(255,182,39,.9)', 'var(--text)'], ['claro', 'Claro', 'Fondo claro para quien prefiere luz.', '#EDF2FA', 'var(--text)', '#2F6BFF', 'rgba(47,107,255,.5)', '#10213A']];
+    const cur = this.zeyTheme().slice(2);
+    const PERM = ['Vender', 'Ver productos', 'Crear y editar productos', 'Compras y proveedores', 'Ver informes', 'Nómina', 'Ajustes y temas', 'Anular ventas', 'Preparar fragancias'];
+    const cmap = {}; st.cats.forEach(c => { cmap[c[0]] = c[1]; });
+    const RC = ['#2EE6A8', '#4CC9F0', '#FFB627', '#F15BB5', '#9B5DE5', '#FF6B6B'];
+    const hist = (st.extra ? [['Hoy, ahora mismo', '4,9 MB']] : []).concat([['Hoy, 9:40 a. m.', '4,8 MB'], ['Ayer, 7:58 p. m.', '4,7 MB'], ['Jueves, 8:02 p. m.', '4,7 MB']]);
+    const setNP = (k) => (e) => this.setState({ np: { ...st.np, [k]: e.target.value } });
+    const setNPR = (k) => (e) => this.setState({ npr: { ...st.npr, [k]: e.target.value } });
+    const num = (v) => parseInt(String(v).replace(/\D/g, '')) || 0;
+    const words = st.bizName.replace(/[\[\]]/g, '').trim().split(/\s+/);
+    return { themeClass: this.zeyTheme(),
+      secs: S.map((s, i) => ({ label: s[0], c: s[1], on: i === st.sec ? 'true' : 'false', bg: i === st.sec ? '#FFB627' : 'var(--card)', fg: i === st.sec ? '#14112B' : 'var(--text)', pick: () => this.setState({ sec: i }) })),
+      isApa: st.sec === 0, isCat: st.sec === 1, isRol: st.sec === 2, isEmp: st.sec === 3, isDrive: st.sec === 4,
+      themes: TH.map(t => ({ name: t[1], desc: t[2], bg: t[3], card: t[4], acc: t[5], blob: t[6], ink: t[7], sel: t[0] === cur, on: t[0] === cur ? 'true' : 'false', ring: t[0] === cur ? '#2EE6A8' : 'transparent', pick: () => { try { localStorage.setItem('zey-theme', t[0]); } catch (e) {} this._zt = t[0]; this.forceUpdate(); } })),
+      cats: st.cats.map((c, i) => ({ name: c[0], c: c[1], delLabel: 'Quitar categoría ' + c[0], del: () => this.setState({ cats: st.cats.filter((_, k) => k !== i) }) })),
+      newCat: st.newCat, typeCat: (e) => this.setState({ newCat: e.target.value }),
+      addCat: () => { const n = st.newCat.trim(); if (!n) return; this.setState({ cats: st.cats.concat([[n, RC[st.cats.length % RC.length]]]), newCat: '' }); },
+      prods: st.prods.map(p => ({ name: p[0], cat: p[1], c: cmap[p[1]] || '#C9C4E6', price: money(p[2]), stock: p[3] })),
+      np: { ...st.np, setName: setNP('name'), setCat: setNP('cat'), setPrice: setNP('price'), setStock: setNP('stock') },
+      addProd: () => { const n = st.np.name.trim(); if (!n) return; this.setState({ prods: st.prods.concat([[n, st.np.cat, num(st.np.price), num(st.np.stock)]]), np: { name: '', cat: st.np.cat, price: '', stock: '' } }); },
+      promos: st.promos.map((p, i) => ({ kind: p[0], name: p[1], inc: p[2], price: money(p[3]), c: ['#FFB627', '#F15BB5', '#2EE6A8', '#4CC9F0'][i % 4] })),
+      npr: { ...st.npr, setKind: setNPR('kind'), setName: setNPR('name'), setInc: setNPR('inc'), setPrice: setNPR('price') },
+      addPromo: () => { const n = st.npr.name.trim(); if (!n) return; this.setState({ promos: st.promos.concat([[st.npr.kind, n, st.npr.inc || '—', num(st.npr.price)]]), npr: { kind: st.npr.kind, name: '', inc: '', price: '' } }); },
+      roles: st.roles.map((r, i) => { const on = i === st.rol; const c = RC[i % RC.length]; return { name: r[0], c, on: on ? 'true' : 'false', bg: on ? c : 'transparent', fg: on ? '#14112B' : 'var(--text)', pick: () => this.setState({ rol: i }) }; }),
+      newRol: st.newRol, typeRol: (e) => this.setState({ newRol: e.target.value }),
+      addRol: () => { const n = st.newRol.trim(); if (!n) return; this.setState({ roles: st.roles.concat([[n, PERM.map(() => 0)]]), rol: st.roles.length, newRol: '' }); },
+      perms: PERM.map((p, k) => { const on = !!st.roles[st.rol][1][k]; return { label: p, on, bg: on ? 'rgba(46,230,168,.14)' : 'rgba(var(--ov),.05)', toggle: () => { const r = st.roles.map(x => [x[0], x[1].slice()]); r[st.rol][1][k] = on ? 0 : 1; this.setState({ roles: r }); } }; }),
+      users: [['[ADMINISTRADORA]', 0], ['[VENDEDOR 1]', 1], ['[BODEGA]', 2]].map((u, i) => ({ name: u[0], ini: u[0][1], c: RC[i], rolLabel: 'Rol de ' + u[0], opts: st.roles.map((r, k) => ({ name: r[0], sel: k === u[1] })) })),
+      bizName: st.bizName, typeBiz: (e) => this.setState({ bizName: e.target.value }), ini: (words[0] || 'Z')[0].toUpperCase(),
+      emps: [['[EMPRESA 2]', 'Ferretería', '#FFB627'], ['[EMPRESA 3]', 'Tienda', '#4CC9F0']].map(e => ({ name: e[0], kind: e[1], c: e[2] })),
+      spin: st.run ? '0.8s' : '6s', prog: st.prog, progW: st.prog + '%',
+      btn: st.run ? 'Subiendo… ' + st.prog + '%' : 'Hacer copia ahora',
+      status: st.run ? 'Subiendo productos, ventas e informes a Drive…' : (st.extra ? 'Copia completa. Todo está a salvo en Drive.' : 'Todo al día. Última copia: hoy, 9:40 a. m.'),
+      backup: () => { if (st.run) return; this.setState({ run: true, prog: 0 }); clearInterval(this.iv); this.iv = setInterval(() => { const p = Math.min(100, this.state.prog + 7); this.setState({ prog: p }); if (p >= 100) { clearInterval(this.iv); this.setState({ run: false, extra: 1 }); } }, 140); },
+      hist: hist.map((h, i) => ({ when: h[0], size: h[1], delay: (i * 70) + 'ms' }))
+    };
+  }
+}
+</script>
+
+</body>
+</html>

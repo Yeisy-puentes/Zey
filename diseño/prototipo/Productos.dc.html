@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Productos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.t-morado{--bg:#14112B;--card:#201C3D;--card2:#2A2550;--text:#FFFFFF;--muted:#C9C4E6;--ov:255,255,255;--accent:#9B5DE5;--b1:rgba(155,93,229,.55);--b2:rgba(46,230,168,.32);--b3:rgba(255,107,107,.35);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#2EE6A8}
+.t-electrico{--bg:#060B22;--card:#0E1838;--card2:#15234D;--text:#FFFFFF;--muted:#BCC8EC;--ov:255,255,255;--accent:#2F6BFF;--b1:rgba(47,107,255,.6);--b2:rgba(76,201,240,.35);--b3:rgba(110,80,255,.32);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#6FB1FF}
+.t-oceano{--bg:#03202D;--card:#082F41;--card2:#0D3A50;--text:#FFFFFF;--muted:#B6D6E2;--ov:255,255,255;--accent:#0B8C99;--b1:rgba(14,165,178,.55);--b2:rgba(46,230,168,.3);--b3:rgba(76,201,240,.3);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#5EEAD4}
+.t-energia{--bg:#0A1636;--card:#12224D;--card2:#192D5F;--text:#FFFFFF;--muted:#C2CCEA;--ov:255,255,255;--accent:#2F6BFF;--b1:rgba(47,107,255,.55);--b2:rgba(255,182,39,.35);--b3:rgba(255,107,107,.38);--okt:#8DF5D1;--warnt:#FFD98A;--badt:#FFB3B3;--link:#FFB627}
+.t-claro{--bg:#EDF2FA;--card:#FFFFFF;--card2:#F5F8FD;--text:#10213A;--muted:#46546E;--ov:16,33,58;--accent:#2F6BFF;--b1:rgba(47,107,255,.2);--b2:rgba(46,230,168,.2);--b3:rgba(255,182,39,.2);--okt:#0D6E4C;--warnt:#7A5000;--badt:#A82828;--link:#1F5FD6}
+body{margin:0;font-family:'DM Sans',system-ui,sans-serif;color:var(--text);background:var(--bg)}
+a{color:var(--link)}a:hover{opacity:.8}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #FFB627;outline-offset:2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fill{from{transform:translateY(100%)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(60px,-40px) scale(1.1)}66%{transform:translate(-40px,30px) scale(.95)}}
+@keyframes bubble{0%{transform:translateY(0);opacity:0}20%{opacity:.8}100%{transform:translateY(-120px);opacity:0}}
+@keyframes ticker{to{transform:translateX(-50%)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,.6)}50%{box-shadow:0 0 0 12px rgba(255,107,107,0)}}
+@keyframes draw{from{stroke-dashoffset:600}}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}
+.tank{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}.tank:hover{transform:translateY(-8px) rotate(-1.5deg);box-shadow:0 20px 40px rgba(0,0,0,.35)}
+.lift{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}.lift:hover{transform:translateY(-5px);box-shadow:0 16px 32px rgba(0,0,0,.3)}
+.pill{color:var(--muted);text-decoration:none;transition:background .2s,transform .2s}.pill:hover{background:rgba(var(--ov),.12);transform:translateY(-2px);color:var(--text)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="position:relative;min-height:100vh;background:var(--bg);color:var(--text);overflow:hidden;transition:background .5s">
+  <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none">
+    <div style="position:absolute;width:520px;height:520px;border-radius:50%;left:-120px;top:-160px;background:radial-gradient(circle,var(--b1),transparent 70%);animation:drift 18s ease-in-out infinite"></div>
+    <div style="position:absolute;width:460px;height:460px;border-radius:50%;right:-100px;top:120px;background:radial-gradient(circle,var(--b2),transparent 70%);animation:drift 22s ease-in-out infinite reverse"></div>
+    <div style="position:absolute;width:520px;height:520px;border-radius:50%;left:35%;bottom:-260px;background:radial-gradient(circle,var(--b3),transparent 70%);animation:drift 26s ease-in-out infinite"></div>
+  </div>
+
+  <div style="position:relative;display:flex;flex-direction:column;min-height:100vh">
+    <header style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:18px 32px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:42px;height:42px;border-radius:14px;background:var(--card2);border:1px solid rgba(var(--ov),.14);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(47,107,255,.35)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="zg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F6BFF"></stop><stop offset="1" stop-color="#2EE6A8"></stop></linearGradient></defs><path d="M5 5.5h13.5L5.5 18.5H19" stroke="url(#zg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:60;animation:draw 1.6s cubic-bezier(.2,.8,.2,1) both"></path></svg></div>
+        <div style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:24px;letter-spacing:-.02em">Zey</div>
+      </div>
+      <nav aria-label="Secciones" style="display:flex;flex-wrap:wrap;gap:4px;padding:5px;border-radius:999px;background:rgba(var(--ov),.07);border:1px solid rgba(var(--ov),.1);font-size:14px;font-weight:600">
+        <a class="pill" href="Main.dc.html" style="padding:10px 16px;border-radius:999px">Panel</a>
+        <a href="Productos.dc.html" aria-current="page" style="padding:10px 16px;border-radius:999px;background:#FFB627;color:#14112B;text-decoration:none">Productos</a>
+        <a class="pill" href="Venta.dc.html" style="padding:10px 16px;border-radius:999px">Vender</a>
+        <a class="pill" href="Fragancias.dc.html" style="padding:10px 16px;border-radius:999px">Fragancias</a>
+        <a class="pill" href="Compras.dc.html" style="padding:10px 16px;border-radius:999px">Compras</a>
+        <a class="pill" href="Informes.dc.html" style="padding:10px 16px;border-radius:999px">Informes</a>
+        <a class="pill" href="Nomina.dc.html" style="padding:10px 16px;border-radius:999px">Nómina</a>
+        <a class="pill" href="Ajustes.dc.html" style="padding:10px 16px;border-radius:999px">Ajustes</a>
+      </nav>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(46,230,168,.14);color:var(--okt);font-size:13px;font-weight:600">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="animation:spin 2s linear infinite"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v5h-5"></path></svg>Sincronizando con Drive
+        </div>
+        <label><span style="position:absolute;left:-9999px">Empresa activa</span>
+          <select style="height:42px;border-radius:999px;border:1px solid rgba(var(--ov),.16);background:var(--card);color:var(--text);padding:0 14px;font:inherit;font-size:14px"><option>[EMPRESA 1]</option><option>[EMPRESA 2]</option></select></label>
+      </div>
+    </header>
+
+    <main style="flex:1;width:100%;max-width:1400px;margin:0 auto;padding:24px 32px 32px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;animation:rise .6s both">
+        <div>
+          <h1 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:42px;letter-spacing:-.035em">Productos</h1>
+          <p style="margin:6px 0 0;color:var(--muted);font-size:16px">{{countText}}</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button type="button" style="height:46px;padding:0 18px;border-radius:999px;border:2px solid rgba(var(--ov),.2);background:transparent;color:var(--text);font:inherit;font-weight:700;font-size:14px;cursor:pointer">Importar desde Excel</button>
+          <button type="button" style="height:46px;padding:0 20px;border-radius:999px;border:0;background:#2EE6A8;color:#14112B;font:inherit;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 10px 26px rgba(46,230,168,.35)">+ Nuevo producto</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <label style="flex:1 1 260px;display:flex;align-items:center;gap:10px;height:50px;padding:0 18px;border-radius:999px;border:1px solid rgba(var(--ov),.16);background:var(--card)">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <span style="position:absolute;left:-9999px">Buscar productos</span>
+          <input value="{{q}}" onChange="{{typeQ}}" placeholder="Nombre, código o código de barras" style="flex:1;border:0;outline:none;font:inherit;font-size:15px;background:transparent;color:var(--text)">
+        </label>
+        <div role="group" aria-label="Filtrar" style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{chips}}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="height:44px;padding:0 16px;border-radius:999px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;border:2px solid {{c.border}};background:{{c.bg}};color:{{c.fg}};transition:all .25s">{{c.label}}</button></sc-for>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start">
+        <ul aria-label="Lista de productos" style="flex:999 1 560px;min-width:0;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px">
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+            <li style="animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:{{r.delay}}">
+              <button type="button" class="lift" onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="width:100%;display:grid;grid-template-columns:auto minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.3fr) auto;align-items:center;gap:16px;padding:12px 16px;border-radius:18px;border:2px solid {{r.ring}};background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer">
+                <span aria-hidden="true" style="width:46px;height:46px;border-radius:14px;background:{{r.tint}};display:flex;align-items:center;justify-content:center"><svg width="20" height="28" viewBox="0 0 46 62" fill="none" stroke="#14112B" stroke-width="4" stroke-linejoin="round"><rect x="17" y="3" width="12" height="9" rx="2"></rect><path d="M14 12h18v6l6 6v30a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5V24l6-6z"></path></svg></span>
+                <span style="min-width:0"><span style="display:block;font-weight:700;font-size:15px">{{r.name}}</span><span style="display:block;font-size:12px;color:var(--muted)">{{r.code}} · {{r.cat}}</span></span>
+                <span style="font-weight:800;font-variant-numeric:tabular-nums">{{r.price}}</span>
+                <span style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700;color:{{r.text}}">{{r.label}}</span><span aria-hidden="true" style="height:8px;border-radius:999px;background:rgba(var(--ov),.08);overflow:hidden"><span style="display:block;height:100%;width:{{r.w}};background:{{r.color}};box-shadow:0 0 10px {{r.color}}"></span></span></span>
+                <span style="font-size:12px;color:var(--muted);text-align:right">Vence<br>{{r.exp}}</span>
+              </button>
+            </li>
+          </sc-for>
+        </ul>
+        <aside aria-label="Detalle del producto" style="flex:1 1 320px;max-width:400px;background:var(--card2);color:var(--text);border:1px solid rgba(var(--ov),.1);border-radius:26px;padding:22px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 60px rgba(0,0,0,.35)">
+          <div style="position:relative;height:190px;border-radius:20px;overflow:hidden;background:{{sel.tint}}">
+            <div style="position:absolute;inset:0;animation:fill 1.4s cubic-bezier(.2,.8,.2,1) both">
+              <div style="position:absolute;width:520px;height:520px;left:50%;margin-left:-260px;bottom:{{sel.pct}};border-radius:42%;background:var(--card2);opacity:.55;animation:spin 9s linear infinite"></div>
+              <div style="position:absolute;width:520px;height:520px;left:50%;margin-left:-260px;bottom:{{sel.pct2}};border-radius:40%;background:var(--card2);animation:spin 6s linear infinite"></div>
+            </div>
+            <div style="position:absolute;top:14px;left:16px;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:34px">{{sel.stock}} <span style="font-size:15px;font-weight:700">unidades</span></div>
+          </div>
+          <div><h2 style="margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:22px;font-weight:800">{{sel.name}}</h2><div style="font-size:13px;color:var(--muted);margin-top:2px">{{sel.code}} · Lote {{sel.lot}}</div></div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+            <div style="background:rgba(var(--ov),.07);border-radius:14px;padding:10px"><div style="font-size:12px;color:var(--muted)">Mínimo</div><div style="font-weight:800;font-size:18px">{{sel.min}}</div></div>
+            <div style="background:rgba(var(--ov),.07);border-radius:14px;padding:10px"><div style="font-size:12px;color:var(--muted)">Precio</div><div style="font-weight:800;font-size:15px">{{sel.price}}</div></div>
+            <div style="background:rgba(var(--ov),.07);border-radius:14px;padding:10px"><div style="font-size:12px;color:var(--muted)">Vence</div><div style="font-weight:800;font-size:15px">{{sel.exp}}</div></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <label style="flex:1 1 120px;display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted)">Movimiento
+              <select style="height:46px;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:rgba(var(--ov),.07);padding:0 10px;font:inherit;font-size:14px;color:var(--text)"><option>Entrada</option><option>Salida</option><option>Ajuste</option><option>Devolución</option></select></label>
+            <label style="flex:1 1 80px;display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted)">Cantidad
+              <input type="number" value="1" style="height:46px;box-sizing:border-box;border-radius:12px;border:1px solid rgba(var(--ov),.16);background:rgba(var(--ov),.07);padding:0 10px;font:inherit;font-size:14px;color:var(--text)"></label>
+          </div>
+          <button type="button" style="height:52px;border-radius:16px;border:0;background:var(--accent);color:var(--text);font:inherit;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 12px 26px rgba(155,93,229,.4)">Registrar movimiento</button>
+          <h3 style="margin:4px 0 0;font-size:14px;font-weight:800">Historial reciente</h3>
+          <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px">
+            <li style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:10px;background:rgba(var(--ov),.07)"><span>Venta · [USUARIO]</span><strong>−1</strong></li>
+            <li style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:10px;background:rgba(var(--ov),.07)"><span>Entrada · Proveedor</span><strong>+12</strong></li>
+            <li style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:10px;background:rgba(var(--ov),.07)"><span>Ajuste de inventario</span><strong>−2</strong></li>
+          </ul>
+        </aside>
+      </div>
+    </main>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["morado","electrico","oceano","energia","claro"],"default":"morado"},"$preview":{"width":1440,"height":1140}}'>
+class Component extends DCLogic {
+  zeyTheme() {
+    if (!this._zi) { this._zi = 1; const rd = () => { try { return localStorage.getItem('zey-theme'); } catch (e) { return null; } }; this._zt = rd(); this._zl = () => { this._zt = rd(); this.forceUpdate(); }; try { window.addEventListener('storage', this._zl); } catch (e) {} }
+    return 't-' + (this.props.tema || this._zt || 'morado');
+  }
+  constructor(p) { super(p); this.state = { sel: 0, f: 'Todos', q: '' }; }
+  renderVals() {
+    const money = (n) => '$ ' + n.toLocaleString('es-CO');
+    const T = { 'Mujer': '#F15BB5', 'Hombre': '#4CC9F0', 'Body mist': '#FF6B6B', 'Cremas': '#FFB627', 'Maquillaje': '#9B5DE5', 'Regalo': '#2EE6A8' };
+    const D = [
+      ['Eau de parfum floral 100 ml', 'PER-0112', 'Mujer', 189000, 18, 24, 'Mar 2029', 'A2611'], ['Eau de toilette frutal 50 ml', 'PER-0130', 'Mujer', 129000, 4, 20, 'Ago 2028', 'B1044'],
+      ['Parfum oriental 90 ml', 'PER-0145', 'Mujer', 245000, 11, 15, 'Ene 2030', 'A3170'], ['Eau de toilette amaderada 100 ml', 'PER-0210', 'Hombre', 175000, 7, 18, 'Jun 2029', 'C0912'],
+      ['Parfum especiado 100 ml', 'PER-0233', 'Hombre', 230000, 3, 10, 'Nov 2029', 'C2205'], ['Body mist vainilla 250 ml', 'SPL-0011', 'Body mist', 45000, 0, 30, 'Feb 2027', 'S0381'],
+      ['Crema humectante karité', 'CRE-0105', 'Cremas', 52000, 22, 30, 'Abr 2027', 'K7710'], ['Labial mate rojo', 'MAQ-0301', 'Maquillaje', 34000, 40, 45, 'Sep 2027', 'M5520'],
+      ['Set perfume + crema', 'SET-0401', 'Regalo', 215000, 4, 15, 'Dic 2028', 'G0101']
+    ];
+    const lv = (p) => p < 25 ? ['#FF6B6B', 'var(--badt)'] : p < 50 ? ['#FFB627', 'var(--warnt)'] : ['#2EE6A8', 'var(--okt)'];
+    const st = (d) => d[4] === 0 ? 'Agotados' : d[4] / d[5] < 0.5 ? 'Stock bajo' : 'Disponibles';
+    const q = this.state.q.trim().toLowerCase();
+    const list = D.map((d, i) => ({ d, i })).filter(x => (this.state.f === 'Todos' || st(x.d) === this.state.f) && (!q || (x.d[0] + x.d[1]).toLowerCase().includes(q)));
+    const s = D[this.state.sel], sp = Math.round(s[4] / s[5] * 100);
+    const fc = { 'Todos': '#9B5DE5', 'Disponibles': '#2EE6A8', 'Stock bajo': '#FFB627', 'Agotados': '#FF6B6B' };
+    return { themeClass: this.zeyTheme(),
+      countText: D.length + ' referencias de ejemplo · ' + D.filter(d => st(d) !== 'Disponibles').length + ' necesitan atención',
+      q: this.state.q, typeQ: (e) => this.setState({ q: e.target.value }),
+      chips: Object.keys(fc).map(l => { const on = l === this.state.f; return { label: l, on: on ? 'true' : 'false', bg: on ? fc[l] : 'transparent', fg: on ? '#14112B' : 'var(--text)', border: on ? fc[l] : 'rgba(var(--ov),.2)', pick: () => this.setState({ f: l }) }; }),
+      rows: list.map((x, k) => { const d = x.d, p = Math.round(d[4] / d[5] * 100), l = lv(p); return { name: d[0], code: d[1], cat: d[2], tint: T[d[2]], price: money(d[3]), label: d[4] === 0 ? 'Agotado' : d[4] + ' de ' + d[5], w: Math.max(p, 2) + '%', color: l[0], text: l[1], exp: d[6], delay: (k * 50) + 'ms', on: x.i === this.state.sel ? 'true' : 'false', ring: x.i === this.state.sel ? T[d[2]] : 'transparent', pick: () => this.setState({ sel: x.i }) }; }),
+      sel: { name: s[0], code: s[1], tint: T[s[2]], price: money(s[3]), stock: s[4], min: Math.round(s[5] / 2), exp: s[6], lot: s[7], pct: Math.max(sp, 4) + '%', pct2: Math.max(sp - 5, 0) + '%' }
+    };
+  }
+}
+</script>
+
+</body>
+</html>
