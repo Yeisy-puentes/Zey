@@ -132,5 +132,11 @@ export function cargarDatosDeEjemplo(db: Database.Database): void {
 
     const insFr = db.prepare('INSERT INTO frascos (empresa_id, nombre, forma, valor_extra, costo, stock) VALUES (1, ?, ?, ?, ?, ?)')
     for (const f of FRASCOS) insFr.run(...f)
+
+    // Empleados de ejemplo: la administración vende con el usuario inicial; los demás se enlazan al crear sus usuarios.
+    const insEmp = db.prepare('INSERT INTO empleados (empresa_id, usuario_id, nombre, cargo, salario_mensual, comision_pct) VALUES (1, ?, ?, ?, ?, ?)')
+    insEmp.run(1, 'Administración', 'Administradora', 2400000, 0)
+    insEmp.run(null, 'Asesora de ventas', 'Asesora de ventas', 1600000, 3)
+    insEmp.run(null, 'Auxiliar de bodega', 'Auxiliar de bodega', 1500000, 0)
   })()
 }

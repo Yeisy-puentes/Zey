@@ -4,7 +4,7 @@ import { app, BrowserWindow, dialog, shell } from 'electron'
 import { writeFileSync } from 'fs'
 import { join } from 'path'
 import ExcelJS from 'exceljs'
-import type { DatosEmpresa, Informe, OrdenCompra } from '@compartido/tipos'
+import type { DatosEmpresa, Informe, Nomina, OrdenCompra } from '@compartido/tipos'
 import { formatoPesos } from '@compartido/reglas/dinero'
 
 /** Rutas guardadas en esta sesión: solo esas se pueden "mostrar en la carpeta". */
@@ -190,3 +190,31 @@ export async function ordenAPdf(ventana: BrowserWindow | null, o: OrdenCompra, e
 
 /** PDF de la orden en memoria (para subirlo a Drive). */
 export const ordenPdfDatos = (o: OrdenCompra, empresa: DatosEmpresa): Promise<Buffer> => htmlAPdfDatos(htmlOrden(o, empresa))
+
+/** Nómina del período en Excel (para el contador o el proveedor de nómina electrónica). */
+export async function nominaAExcel(ventana: BrowserWindow | null, n: Nomina, empresa: DatosEmpresa): Promise<string | null> {
+  const ruta = await pedirRuta(ventana, `Nómina ${n.nombre}`, 'xlsx')
+  if (!ruta) return null
+  const libro = new ExcelJS.Workbook()
+  libro.creator = 'Zey'
+  const h = libro.addWorksheet('Nómina')
+  h.addRow([`Nómina · ${empresa.nombre}${empresa.nit ? ` · NIT ${empresa.nit}` : ''}`]).font = { bold: true, size: 14 }
+  h.addRow([n.nombre])
+  h.addRow([`Salud ${n.parametros.saludPct} % · Pensión ${n.parametros.pensionPct} % · Auxilio de transporte mensual ${formatoPesos(n.parametros.auxilioMensual)}`])
+  h.addRow([])
+  h.addRow(['Empleado', 'Cargo', 'Salario mensual', 'Salario del período', 'Auxilio de transporte', 'Ventas', 'Comisión %', 'Comisión', 'Salud y pensión', 'Neto', 'Estado', 'Medio de pago']).font = { bold: true }
+  for (const f of n.filas) {
+    h.addRow([f.empleado.nombre, f.empleado.cargo, f.empleado.salarioMensual, f.salario, f.auxilio, f.ventas, f.empleado.comisionPct / 100,
+      f.comision, f.deducciones, f.neto, f.pago ? 'Pagado' : 'Pendiente', f.pago?.medio ?? ''])
+  }
+  const suma = (k: 'salario' | 'auxilio' | 'comision' | 'deducciones' | 'neto'): number => n.filas.reduce((a, f) => a + f[k], 0)
+  h.addRow(['Total', '', '', suma('salario'), suma('auxilio'), '', '', suma('comision'), suma('deducciones'), suma('neto')]).font = { bold: true }
+  h.columns.forEach((c, i) => { c.width = i < 2 ? 26 : 16 })
+  for (const col of [3, 4, 5, 6, 8, 9, 10]) h.getColumn(col).numFmt = '"$" #,##0'
+  h.getColumn(7).numFmt = '0.0%'
+  h.addRow([])
+  h.addRow(['Control interno. La nómina electrónica ante la DIAN se hace con un proveedor autorizado.']).font = { italic: true }
+  await libro.xlsx.writeFile(ruta)
+  guardados.add(ruta)
+  return ruta
+}

@@ -3,7 +3,7 @@ import { app, BrowserWindow, shell } from 'electron'
 import { join } from 'path'
 import { registrarCanales } from './ipc'
 import { cerrarBase } from './db/conexion'
-import { copiaAlCerrar, iniciarCopiasAutomaticas } from './drive/copias'
+import { copiaAlCerrar, iniciarCopiasAutomaticas, necesitaCopiaAlCerrar } from './drive/copias'
 import { iniciarActualizaciones } from './actualizaciones'
 import icono from '../../recursos/icono.png?asset'
 
@@ -69,10 +69,10 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-// Si la copia es "Al cerrar Zey", se hace antes de salir (máximo 30 s).
+// Si la copia es "Al cerrar Zey", se hace antes de salir (máximo 30 s). En cualquier otro caso Zey cierra de una vez.
 let copiaDeCierreHecha = false
 app.on('before-quit', (e) => {
-  if (copiaDeCierreHecha) return
+  if (copiaDeCierreHecha || !necesitaCopiaAlCerrar()) return
   e.preventDefault()
   copiaDeCierreHecha = true
   copiaAlCerrar().finally(() => app.quit())

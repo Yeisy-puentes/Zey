@@ -4,7 +4,7 @@ import { BrowserWindow, dialog, ipcMain } from 'electron'
 import type Database from 'better-sqlite3'
 import type {
   DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario, Esencia, Frasco, PeriodoInforme, Promocion,
-  Proveedor, Respuesta, Sesion, TipoInforme
+  Proveedor, Respuesta, Sesion, TipoInforme, Empleado
 } from '@compartido/tipos'
 import type { Permiso } from '@compartido/permisos'
 import { obtenerBase } from '../db/conexion'
@@ -19,7 +19,9 @@ import * as catalogo from '../db/repositorios/catalogo'
 import { resumenPanel } from '../db/repositorios/panel'
 import * as compras from '../db/repositorios/compras'
 import { calcularInforme } from '../db/repositorios/informes'
-import { informeAExcel, informeAPdf, informeExcelDatos, mostrarEnCarpeta, ordenAPdf, ordenPdfDatos } from '../exportar'
+import { informeAExcel, informeAPdf, informeExcelDatos, mostrarEnCarpeta, nominaAExcel, ordenAPdf, ordenPdfDatos } from '../exportar'
+import * as nomina from '../db/repositorios/nomina'
+import type { PeriodoNomina } from '@compartido/reglas/nomina'
 import { conectarGoogle, desconectarGoogle } from '../drive/oauth'
 import { empresaDrive, estadoDrive, hacerCopia, iniciarCopiasAutomaticas, listarCopias, restaurarCopia, subirSuelto } from '../drive/copias'
 import { buscarActualizacion, descargarActualizacion, estadoActualizacion, instalarActualizacion } from '../actualizaciones'
@@ -178,7 +180,7 @@ export function registrarCanales(): void {
     informeAPdf(v, calcularInforme(c.db, c.E, tipo, periodo), empresa.obtenerDatosEmpresa(c.db, c.E), colorInforme(tipo)))
   canalAsync('informes:excel', 'informes', (c, v, tipo: TipoInforme, periodo: PeriodoInforme) =>
     informeAExcel(v, calcularInforme(c.db, c.E, tipo, periodo), empresa.obtenerDatosEmpresa(c.db, c.E)))
-  canal('archivo:mostrar', ['informes', 'compras'], (_c, ruta: string) => mostrarEnCarpeta(ruta))
+  canal('archivo:mostrar', ['informes', 'compras', 'nomina'], (_c, ruta: string) => mostrarEnCarpeta(ruta))
 
   // ── Copias en Google Drive ──
   canal('drive:estado', 'sesion', (c) => estadoDrive(c.db))
@@ -207,6 +209,28 @@ export function registrarCanales(): void {
     const o = compras.obtenerOrden(c.db, c.E, id)
     await subirSuelto(`Orden de compra ${o.codigo} ${o.proveedor}.pdf`, 'application/pdf', await ordenPdfDatos(o, empresa.obtenerDatosEmpresa(c.db, c.E)))
   })
+
+  // ── Nómina ──
+  canal('nomina:calcular', 'nomina', (c, ano: number, mes: number, periodo: PeriodoNomina) => nomina.calcularNomina(c.db, c.E, ano, mes, periodo))
+  canal('nomina:empleados', 'nomina', (c) => nomina.listarEmpleados(c.db, c.E))
+  canal('nomina:guardarEmpleado', 'nomina', (c, d: Omit<Empleado, 'id' | 'activo'> & { id?: number }) => nomina.guardarEmpleado(c.db, c.E, d))
+  canal('nomina:activo', 'nomina', (c, id: number, activo: boolean) => nomina.cambiarActivoEmpleado(c.db, c.E, id, activo))
+  canal('nomina:pagar', 'nomina', (c, empleadoId: number, ano: number, mes: number, periodo: PeriodoNomina, medio: string) =>
+    nomina.registrarPago(c.db, c.E, c.U, empleadoId, ano, mes, periodo, medio))
+  canal('nomina:historial', 'nomina', (c) => nomina.historialPagos(c.db, c.E))
+  canal('nomina:usuarios', 'nomina', (c) => usuarios.listarUsuarios(c.db, c.E).filter((u) => u.activo).map((u) => ({ id: u.id, nombre: u.nombre })))
+  canal('nomina:parametros', 'nomina', (c, p: { saludPct: number; pensionPct: number; auxilioMensual: number; topeAuxilio: number }) => {
+    const pct = (v: number): boolean => Number.isFinite(v) && v >= 0 && v <= 30
+    const pesos = (v: number): boolean => Number.isInteger(v) && v >= 0 && v <= 100_000_000
+    if (!pct(p.saludPct) || !pct(p.pensionPct)) throw new Error('Los porcentajes deben estar entre 0 y 30.')
+    if (!pesos(p.auxilioMensual) || !pesos(p.topeAuxilio)) throw new Error('El auxilio y el tope deben ser valores en pesos sin negativos.')
+    configuracion.guardarConfiguracion(c.db, c.E, 'nomina_salud_pct', String(p.saludPct))
+    configuracion.guardarConfiguracion(c.db, c.E, 'nomina_pension_pct', String(p.pensionPct))
+    configuracion.guardarConfiguracion(c.db, c.E, 'nomina_auxilio', String(p.auxilioMensual))
+    configuracion.guardarConfiguracion(c.db, c.E, 'nomina_tope_auxilio', String(p.topeAuxilio))
+  })
+  canalAsync('nomina:excel', 'nomina', (c, v, ano: number, mes: number, periodo: PeriodoNomina) =>
+    nominaAExcel(v, nomina.calcularNomina(c.db, c.E, ano, mes, periodo), empresa.obtenerDatosEmpresa(c.db, c.E)))
 
   // ── Actualizaciones ──
   canal('actualizacion:estado', 'sesion', () => estadoActualizacion())

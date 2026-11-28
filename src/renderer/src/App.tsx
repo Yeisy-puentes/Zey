@@ -14,7 +14,7 @@ import Fragancias from './pantallas/Fragancias/Fragancias'
 import Ajustes from './pantallas/Ajustes/Ajustes'
 import Compras from './pantallas/Compras/Compras'
 import Informes from './pantallas/Informes/Informes'
-import Proximamente from './pantallas/Proximamente'
+import Nomina from './pantallas/Nomina/Nomina'
 
 export default function App(): JSX.Element {
   return (
@@ -58,7 +58,7 @@ function Puerta(): JSX.Element | null {
             <Route path="fragancias" element={protegida('/fragancias', <Fragancias />)} />
             <Route path="compras" element={protegida('/compras', <Compras />)} />
             <Route path="informes" element={protegida('/informes', <Informes />)} />
-            <Route path="nomina" element={protegida('/nomina', <Proximamente seccion="nomina" />)} />
+            <Route path="nomina" element={protegida('/nomina', <Nomina />)} />
             <Route path="ajustes" element={protegida('/ajustes', <Ajustes />)} />
             <Route path="*" element={<Navigate to={inicial} replace />} />
           </Route>

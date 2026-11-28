@@ -3,8 +3,10 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type {
   Categoria, ConfiguracionFragancias, DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario,
   Esencia, EstadoInicio, Frasco, Informe, Movimiento, OrdenCompra, PeriodoInforme, Producto, Promocion, Proveedor, Respuesta, ResultadoCobro,
-  ResumenPanel, Rol, Sesion, SugerenciaPedido, TipoInforme, Usuario, EstadoDrive, CopiaDrive, ProgresoCopia, EstadoActualizacion
+  ResumenPanel, Rol, Sesion, SugerenciaPedido, TipoInforme, Usuario, EstadoDrive, CopiaDrive, ProgresoCopia, EstadoActualizacion,
+  Empleado, Nomina, PagoNomina
 } from '../compartido/tipos'
+import type { PeriodoNomina } from '../compartido/reglas/nomina'
 
 const pedir = <T>(canal: string, ...args: unknown[]): Promise<Respuesta<T>> => ipcRenderer.invoke(canal, ...args)
 
@@ -116,6 +118,17 @@ const api = {
     alProgreso: (f: (p: ProgresoCopia) => void) => escuchar('drive:progreso', f),
     /** Aviso cuando cambia el estado (empieza o termina una copia). */
     alCambiar: (f: () => void) => escuchar('drive:estado', f)
+  },
+  nomina: {
+    calcular: (ano: number, mes: number, periodo: PeriodoNomina) => pedir<Nomina>('nomina:calcular', ano, mes, periodo),
+    empleados: () => pedir<Empleado[]>('nomina:empleados'),
+    guardarEmpleado: (d: Omit<Empleado, 'id' | 'activo'> & { id?: number }) => pedir<Empleado>('nomina:guardarEmpleado', d),
+    cambiarActivo: (id: number, activo: boolean) => pedir<void>('nomina:activo', id, activo),
+    pagar: (empleadoId: number, ano: number, mes: number, periodo: PeriodoNomina, medio: string) => pedir<Nomina>('nomina:pagar', empleadoId, ano, mes, periodo, medio),
+    historial: () => pedir<PagoNomina[]>('nomina:historial'),
+    usuarios: () => pedir<{ id: number; nombre: string }[]>('nomina:usuarios'),
+    guardarParametros: (p: Nomina['parametros']) => pedir<void>('nomina:parametros', p),
+    excel: (ano: number, mes: number, periodo: PeriodoNomina) => pedir<string | null>('nomina:excel', ano, mes, periodo)
   },
   actualizacion: {
     estado: () => pedir<EstadoActualizacion>('actualizacion:estado'),

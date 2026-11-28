@@ -335,3 +335,45 @@ export interface EstadoActualizacion {
   porcentaje?: number
   mensaje?: string
 }
+
+// ── Etapa 5: nómina ──
+
+export interface Empleado {
+  id: number
+  nombre: string
+  cargo: string
+  salarioMensual: number
+  comisionPct: number
+  /** Usuario de Zey con el que vende (de ahí salen sus comisiones). */
+  usuarioId: number | null
+  activo: boolean
+}
+
+export interface FilaNomina {
+  empleado: Empleado
+  /** Ventas del empleado en el período (de ventas.usuario_id). */
+  ventas: number
+  salario: number
+  auxilio: number
+  comision: number
+  deducciones: number
+  neto: number
+  /** Si ya se pagó este período: cómo y cuándo. */
+  pago: { id: number; medio: string; fecha: string } | null
+}
+
+export interface Nomina {
+  clave: string
+  nombre: string
+  filas: FilaNomina[]
+  parametros: { saludPct: number; pensionPct: number; auxilioMensual: number; topeAuxilio: number }
+}
+
+export interface PagoNomina {
+  id: number
+  empleado: string
+  periodo: string
+  neto: number
+  medio: string
+  fecha: string
+}

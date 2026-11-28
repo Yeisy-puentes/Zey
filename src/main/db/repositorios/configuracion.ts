@@ -4,7 +4,8 @@ import type Database from 'better-sqlite3'
 /** Claves que la interfaz puede leer y cambiar. Los datos de la cuenta de Google no están aquí: solo los maneja el proceso principal. */
 export const CLAVES_PERMITIDAS = [
   'tema', 'costo_ml_alcohol', 'impresora',
-  'drive_frecuencia', 'drive_contenido', 'drive_retencion', 'informe_lunes'
+  'drive_frecuencia', 'drive_contenido', 'drive_retencion', 'informe_lunes',
+  'nomina_salud_pct', 'nomina_pension_pct', 'nomina_auxilio', 'nomina_tope_auxilio'
 ] as const
 export type ClaveConfiguracion = (typeof CLAVES_PERMITIDAS)[number]
 

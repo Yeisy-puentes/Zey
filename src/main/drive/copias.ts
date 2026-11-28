@@ -212,11 +212,19 @@ export function iniciarCopiasAutomaticas(): void {
   reloj = setInterval(() => { revisarProgramadas().catch(() => {}) }, REVISAR_CADA)
 }
 
-/** Si la frecuencia es "Al cerrar Zey", hace la copia antes de salir (máximo 30 segundos). */
+/** ¿Hay que hacer copia antes de salir? Solo si Drive está conectado y la frecuencia es "Al cerrar Zey". */
+export function necesitaCopiaAlCerrar(): boolean {
+  try {
+    const db = obtenerBase()
+    const E = empresaDrive(db)
+    const frecuencia = (leerConfiguracion(db, E, 'drive_frecuencia') as FrecuenciaCopia) ?? 'diaria'
+    return googleConfigurado() && !!cuentaConectada(db, E) && !enCurso && tocaCopia(frecuencia, null, new Date(), true)
+  } catch {
+    return false
+  }
+}
+
+/** Hace la copia de cierre (máximo 30 segundos para no dejar a nadie esperando). */
 export async function copiaAlCerrar(): Promise<void> {
-  const db = obtenerBase()
-  const E = empresaDrive(db)
-  const frecuencia = (leerConfiguracion(db, E, 'drive_frecuencia') as FrecuenciaCopia) ?? 'diaria'
-  if (!googleConfigurado() || !cuentaConectada(db, E) || !tocaCopia(frecuencia, null, new Date(), true)) return
   await Promise.race([hacerCopia('automatica').catch(() => {}), new Promise((r) => setTimeout(r, 30000))])
 }
