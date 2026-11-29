@@ -11,6 +11,8 @@ interface Props {
   categorias: Categoria[]
   onCerrar: () => void
   onGuardado: (p: Producto) => void
+  /** Se quitó del catálogo (queda en el historial). */
+  onQuitado: (nombre: string) => void
 }
 
 type Campos = Record<'nombre' | 'codigo' | 'codigoBarras' | 'precio' | 'costo' | 'existencias' | 'stockMinimo' | 'lote' | 'vence', string> & { categoriaId: string; proveedorId: string }
@@ -31,14 +33,15 @@ function camposDe(p: Producto | null, categorias: Categoria[]): Campos {
   }
 }
 
-export default function FormularioProducto({ abierto, producto, categorias, onCerrar, onGuardado }: Props): JSX.Element | null {
+export default function FormularioProducto({ abierto, producto, categorias, onCerrar, onGuardado, onQuitado }: Props): JSX.Element | null {
   const [c, setC] = useState<Campos>(() => camposDe(producto, categorias))
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
+  const [confirmarQuitar, setConfirmarQuitar] = useState(false)
   const [proveedores, setProveedores] = useState<Proveedor[]>([])
 
   useEffect(() => {
-    if (abierto) { setC(camposDe(producto, categorias)); setError('') }
+    if (abierto) { setC(camposDe(producto, categorias)); setError(''); setConfirmarQuitar(false) }
   }, [abierto, producto, categorias])
 
   useEffect(() => {
@@ -77,6 +80,14 @@ export default function FormularioProducto({ abierto, producto, categorias, onCe
     } finally {
       setGuardando(false)
     }
+  }
+
+  const quitar = async (): Promise<void> => {
+    if (!producto) return
+    try {
+      await pedir(zey.productos.quitar(producto.id))
+      onQuitado(producto.nombre)
+    } catch (err) { setError(mensajeDe(err)) }
   }
 
   const titulo = producto ? 'Editar producto' : 'Nuevo producto'
@@ -144,6 +155,20 @@ export default function FormularioProducto({ abierto, producto, categorias, onCe
             {producto ? 'Guardar cambios' : 'Crear producto'}
           </button>
         </div>
+        {producto && (
+          confirmarQuitar ? (
+            <div role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13, fontWeight: 700 }}>
+              <span>¿Quitar {producto.nombre} del catálogo? Sus ventas pasadas siguen en los informes.</span>
+              <button type="button" onClick={quitar} style={{ height: 34, padding: '0 12px', borderRadius: 10, border: 0, background: '#FF6B6B', color: '#14112B', fontWeight: 800, fontSize: 13, cursor: 'pointer' }}>Sí, quitar</button>
+              <button type="button" onClick={() => setConfirmarQuitar(false)} style={{ height: 34, padding: '0 12px', borderRadius: 10, border: '1px solid rgba(var(--ov),.2)', background: 'transparent', color: 'var(--text)', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>No</button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setConfirmarQuitar(true)}
+              style={{ alignSelf: 'center', border: 0, background: 'none', color: 'var(--badt)', fontWeight: 700, fontSize: 13, cursor: 'pointer', textDecoration: 'underline' }}>
+              Quitar del catálogo
+            </button>
+          )
+        )}
       </form>
     </Dialogo>
   )

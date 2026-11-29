@@ -1,7 +1,7 @@
 // Cobro de una venta: todo ocurre dentro de una sola transacción SQLite.
 // Los precios y el stock se leen de la base (no se confía en lo que manda la pantalla).
 import type Database from 'better-sqlite3'
-import type { DatosCobro, ResultadoCobro } from '@compartido/tipos'
+import type { DatosCobro, ResultadoCobro, VentaDetalle } from '@compartido/tipos'
 import { costoFragancia, mlEsencia, precioFragancia } from '@compartido/reglas/fragancias'
 import { leerConfiguracion } from './configuracion'
 
@@ -106,4 +106,57 @@ export function cobrarVenta(db: Database.Database, empresaId: number, usuarioId:
     }
     return { ventaId, total, medioPago: datos.medioPago, descuentos }
   })()
+}
+
+// ── Ventas del día, recibo y anulación ──
+
+export function obtenerVenta(db: Database.Database, empresaId: number, id: number): VentaDetalle {
+  const v = db.prepare(`SELECT v.id, v.fecha, v.total, v.medio_pago AS medioPago, COALESCE(u.nombre, '') AS vendedor, v.anulada
+    FROM ventas v LEFT JOIN usuarios u ON u.id = v.usuario_id WHERE v.id = ? AND v.empresa_id = ?`).get(id, empresaId) as (Omit<VentaDetalle, 'anulada' | 'lineas'> & { anulada: number }) | undefined
+  if (!v) throw new Error('Esa venta no existe.')
+  const lineas = db.prepare(`SELECT COALESCE(d.descripcion, p.nombre, 'Artículo') AS descripcion, d.cantidad, d.precio_unitario AS precioUnitario
+    FROM detalle_venta d LEFT JOIN productos p ON p.id = d.producto_id WHERE d.venta_id = ? ORDER BY d.id`).all(id) as VentaDetalle['lineas']
+  return { ...v, anulada: !!v.anulada, lineas }
+}
+
+/** Ventas de hoy (hora local), de la más reciente a la más antigua. */
+export function ventasDeHoy(db: Database.Database, empresaId: number): VentaDetalle[] {
+  const inicio = new Date()
+  inicio.setHours(0, 0, 0, 0)
+  const ids = db.prepare('SELECT id FROM ventas WHERE empresa_id = ? AND fecha >= ? ORDER BY id DESC LIMIT 200')
+    .all(empresaId, inicio.toISOString().slice(0, 19).replace('T', ' ')) as { id: number }[]
+  return ids.map((f) => obtenerVenta(db, empresaId, f.id))
+}
+
+/**
+ * Anula una venta: devuelve al inventario los productos, los ml de esencia y los frascos (con su movimiento de devolución)
+ * y la venta deja de contar en informes y comisiones. No se borra: queda marcada como anulada.
+ */
+export function anularVenta(db: Database.Database, empresaId: number, usuarioId: number, id: number): VentaDetalle {
+  db.transaction(() => {
+    const v = db.prepare('SELECT anulada FROM ventas WHERE id = ? AND empresa_id = ?').get(id, empresaId) as { anulada: number } | undefined
+    if (!v) throw new Error('Esa venta no existe.')
+    if (v.anulada) throw new Error('Esa venta ya estaba anulada.')
+    const lineas = db.prepare('SELECT tipo, producto_id AS productoId, esencia_id AS esenciaId, frasco_id AS frascoId, esencia_ml_usada AS ml, cantidad FROM detalle_venta WHERE venta_id = ?')
+      .all(id) as { tipo: string; productoId: number | null; esenciaId: number | null; frascoId: number | null; ml: number | null; cantidad: number }[]
+    const mov = db.prepare(`INSERT INTO movimientos_inventario (empresa_id, usuario_id, tipo, producto_id, esencia_id, frasco_id, cantidad, nota)
+      VALUES (?, ?, 'devolucion', ?, ?, ?, ?, ?)`)
+    const nota = `Venta #${id} anulada`
+    for (const l of lineas) {
+      if (l.productoId) {
+        db.prepare('UPDATE productos SET existencias = existencias + ? WHERE id = ? AND empresa_id = ?').run(l.cantidad, l.productoId, empresaId)
+        mov.run(empresaId, usuarioId, l.productoId, null, null, l.cantidad, nota)
+      }
+      if (l.esenciaId && l.ml) {
+        db.prepare('UPDATE esencias SET ml_en_bodega = ml_en_bodega + ? WHERE id = ? AND empresa_id = ?').run(l.ml * l.cantidad, l.esenciaId, empresaId)
+        mov.run(empresaId, usuarioId, null, l.esenciaId, null, l.ml * l.cantidad, nota)
+      }
+      if (l.frascoId) {
+        db.prepare('UPDATE frascos SET stock = stock + ? WHERE id = ? AND empresa_id = ?').run(l.cantidad, l.frascoId, empresaId)
+        mov.run(empresaId, usuarioId, null, null, l.frascoId, l.cantidad, nota)
+      }
+    }
+    db.prepare('UPDATE ventas SET anulada = 1 WHERE id = ?').run(id)
+  })()
+  return obtenerVenta(db, empresaId, id)
 }

@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node scripts/pruebas.mjs",
     "postinstall": "electron-builder install-app-deps",
-    "dist:mac": "electron-vite build && electron-builder --mac --publish never",
+    "dist:mac": "electron-vite build && electron-builder --mac --publish never && electron-builder install-app-deps",
     "dist:win": "electron-vite build && electron-builder --win --publish never"
   },
   "dependencies": {

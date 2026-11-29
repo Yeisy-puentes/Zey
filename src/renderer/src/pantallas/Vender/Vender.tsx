@@ -1,6 +1,6 @@
 // Vender: pestañas "Productos" y "Preparar fragancia", más la bandeja de cobro.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import type { Categoria, ConfiguracionFragancias, Producto, ResultadoCobro } from '@compartido/tipos'
+import type { Categoria, ConfiguracionFragancias, Producto, ResultadoCobro, DatosEmpresa } from '@compartido/tipos'
 import { formatoPesos } from '@compartido/reglas/dinero'
 import { COLOR_ESTADO, anchoBarra, estadoStock } from '@compartido/reglas/stock'
 import { mensajeDe, pedir, zey } from '@/api'
@@ -12,6 +12,7 @@ import { IconoFrasco } from '@/componentes/comunes/Frascos'
 import PrepararFragancia from './PrepararFragancia'
 import Bandeja from './Bandeja'
 import DialogoVentaLista from './DialogoVentaLista'
+import VentasDeHoy from './VentasDeHoy'
 import estilos from './Vender.module.css'
 
 export default function Vender(): JSX.Element {
@@ -27,6 +28,9 @@ export default function Vender(): JSX.Element {
   const [categoria, setCategoria] = useState<number | 'todo'>('todo')
   const [aviso, setAviso] = useState('')
   const [venta, setVenta] = useState<ResultadoCobro | null>(null)
+  const [verVentas, setVerVentas] = useState(false)
+  // Datos de la empresa para el recibo (logo, NIT, mensaje, impresora)
+  const [empresa, setEmpresa] = useState<DatosEmpresa | null>(null)
   const buscador = useRef<HTMLInputElement>(null)
 
   const cargar = useCallback(async () => {
@@ -42,6 +46,7 @@ export default function Vender(): JSX.Element {
   }, [])
 
   useEffect(() => { cargar() }, [cargar])
+  useEffect(() => { pedir(zey.empresa.datos()).then(setEmpresa).catch(() => setEmpresa(null)) }, [])
   useEffect(() => { if (pestana === 0) buscador.current?.focus() }, [pestana])
 
   // Las categorías salen solas del catálogo: solo las que tienen productos.
@@ -82,13 +87,16 @@ export default function Vender(): JSX.Element {
   return (
     <main className={estilos.pagina}>
       <section aria-label="Productos para vender" className={estilos.izquierda}>
-        <div role="tablist" aria-label="Modo de venta" className={`${estilos.pestanas} entra`} style={{ animationDuration: '.5s' }}>
-          {(puedePreparar ? ['Productos', 'Preparar fragancia'] : ['Productos']).map((t, i) => (
-            <button key={t} type="button" role="tab" id={`pestana-${i}`} aria-controls={`panel-${i}`} aria-selected={pestana === i}
-              onClick={() => setPestana(i as 0 | 1)} className={estilos.pestana}>
-              {t}
-            </button>
-          ))}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div role="tablist" aria-label="Modo de venta" className={`${estilos.pestanas} entra`} style={{ animationDuration: '.5s' }}>
+            {(puedePreparar ? ['Productos', 'Preparar fragancia'] : ['Productos']).map((t, i) => (
+              <button key={t} type="button" role="tab" id={`pestana-${i}`} aria-controls={`panel-${i}`} aria-selected={pestana === i}
+                onClick={() => setPestana(i as 0 | 1)} className={estilos.pestana}>
+                {t}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={() => setVerVentas(true)} className="boton boton-borde">Ventas de hoy</button>
         </div>
 
         {error && <div role="alert" className="aviso-error">{error}</div>}
@@ -155,7 +163,8 @@ export default function Vender(): JSX.Element {
 
       <Bandeja productos={productos} fragancias={fragancias} onCobrado={alCobrar} />
 
-      <DialogoVentaLista venta={venta} onCerrar={() => { setVenta(null); setPestana(0); buscador.current?.focus() }} />
+      <DialogoVentaLista venta={venta} empresa={empresa} onCerrar={() => { setVenta(null); setPestana(0); buscador.current?.focus() }} />
+      <VentasDeHoy abierto={verVentas} empresa={empresa} onCerrar={() => setVerVentas(false)} onAnulada={cargar} />
     </main>
   )
 }

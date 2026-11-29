@@ -80,3 +80,9 @@ export function registrarMovimiento(db: Database.Database, empresaId: number, us
     return obtenerProducto(db, empresaId, d.productoId)
   })()
 }
+
+/** Quita un producto del catálogo. No se borra: sus ventas y movimientos pasados siguen en los informes. */
+export function quitarProducto(db: Database.Database, empresaId: number, id: number): void {
+  const r = db.prepare('UPDATE productos SET activo = 0 WHERE id = ? AND empresa_id = ? AND activo = 1').run(id, empresaId)
+  if (r.changes === 0) throw new Error('Ese producto ya no está en el catálogo.')
+}

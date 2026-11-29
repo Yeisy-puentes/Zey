@@ -2,6 +2,29 @@
 
 App de escritorio de inventario y ventas (Electron + React + Vite + TypeScript, con SQLite local).
 
+## Instalar Zey en un computador
+
+1. Descarga el instalador de la última versión en <https://github.com/Yeisy-puentes/Zey/releases/latest>:
+   - **Windows:** `Zey-<versión>-win-x64.exe`
+   - **Mac con chip Apple (M1 en adelante):** `Zey-<versión>-mac-arm64.dmg`
+   - **Mac con Intel:** `Zey-<versión>-mac-x64.dmg` (si no sabes cuál es: menú Apple → Acerca de esta Mac → "Chip" o "Procesador").
+2. Instálalo:
+   - **Windows:** abre el `.exe`. Si aparece "Windows protegió su PC", elige *Más información → Ejecutar de todas formas* (pasa mientras Zey no tenga certificado de firma).
+   - **Mac:** abre el `.dmg` y arrastra Zey a *Aplicaciones*. La primera vez, abre Zey con **clic derecho → Abrir → Abrir** (pasa mientras Zey no esté firmada por Apple).
+3. La primera vez, Zey pide:
+   - Nombre y tipo de la empresa y el logo (opcional).
+   - **Cómo empezar:** *Desde cero* (lo normal en un negocio real) o *Con datos de ejemplo* (para conocer Zey).
+   - Las categorías, el usuario y la contraseña de quien administra, y el tema.
+4. Después:
+   - *Ajustes → Empresa:* NIT, dirección, teléfono, mensaje del recibo e **impresora** (térmica de 80 mm, de 58 mm o carta).
+   - *Ajustes → Roles y usuarios:* crea un usuario para cada persona que vende.
+   - *Productos → + Nuevo producto* (o *Ajustes → Catálogo*) para cargar el inventario.
+   - *Ajustes → Copias en Drive:* conecta la cuenta de Google de la empresa para tener copias.
+
+Los datos quedan en el mismo computador: en Windows en `%APPDATA%\Zey`, en Mac en `~/Library/Application Support/Zey`.
+
+---
+
 ## Para trabajar en el código
 
 ```bash

@@ -27,6 +27,7 @@ import { empresaDrive, estadoDrive, hacerCopia, iniciarCopiasAutomaticas, listar
 import { buscarActualizacion, descargarActualizacion, estadoActualizacion, instalarActualizacion } from '../actualizaciones'
 import { colorInforme } from '@compartido/informes'
 import { cobrarVenta } from '../db/repositorios/ventas'
+import * as ventas from '../db/repositorios/ventas'
 
 /** Contexto de cada llamada: base, empresa y usuario de la sesión. */
 interface Ctx { db: Database.Database; E: number; U: number; sesion: Sesion }
@@ -129,6 +130,7 @@ export function registrarCanales(): void {
 
   canal('productos:listar', ['ver_productos', 'vender', 'ajustes'], (c) => productos.listarProductos(c.db, c.E))
   canal('productos:guardar', ['editar_productos', 'ajustes'], (c, d: DatosProducto) => productos.guardarProducto(c.db, c.E, c.U, d))
+  canal('productos:quitar', ['editar_productos', 'ajustes'], (c, id: number) => productos.quitarProducto(c.db, c.E, id))
   canal('productos:movimientos', ['ver_productos', 'editar_productos'], (c, id: number) => productos.listarMovimientos(c.db, c.E, id))
   canal('productos:movimiento', 'editar_productos', (c, d: DatosMovimiento) => productos.registrarMovimiento(c.db, c.E, c.U, d))
 
@@ -147,6 +149,10 @@ export function registrarCanales(): void {
     }
     return cobrarVenta(c.db, c.E, c.U, d)
   })
+
+  canal('ventas:hoy', ['vender', 'anular_ventas'], (c) => ventas.ventasDeHoy(c.db, c.E))
+  canal('ventas:detalle', ['vender', 'anular_ventas'], (c, id: number) => ventas.obtenerVenta(c.db, c.E, id))
+  canal('ventas:anular', 'anular_ventas', (c, id: number) => ventas.anularVenta(c.db, c.E, c.U, id))
 
   // ── Roles y usuarios ──
   canal('roles:listar', 'ajustes', (c) => usuarios.listarRoles(c.db, c.E))

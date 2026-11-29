@@ -20,7 +20,7 @@ beforeEach(() => {
   db = baseDePrueba()
   const s = completarAsistente(db, {
     empresa: 'Perfumería Aroma', tipo: 'Perfumería', categorias: listarCategorias(db, 1),
-    nombre: 'Ana', usuario: 'ana', clave: 'clave123', tema: 'morado'
+    nombre: 'Ana', usuario: 'ana', clave: 'clave123', tema: 'morado', ejemplo: true
   })
   admin = s.usuario.id
   tienda = crearEmpresa(db, 1, admin, { nombre: 'Tienda Norte', tipo: 'Tienda', copiarCategorias: true, copiarFragancias: true })

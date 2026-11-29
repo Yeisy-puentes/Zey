@@ -4,7 +4,7 @@ import type {
   Categoria, ConfiguracionFragancias, DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario,
   Esencia, EstadoInicio, Frasco, Informe, Movimiento, OrdenCompra, PeriodoInforme, Producto, Promocion, Proveedor, Respuesta, ResultadoCobro,
   ResumenPanel, Rol, Sesion, SugerenciaPedido, TipoInforme, Usuario, EstadoDrive, CopiaDrive, ProgresoCopia, EstadoActualizacion,
-  Empleado, Nomina, PagoNomina, DatosNuevaEmpresa, UsuarioDisponible
+  Empleado, Nomina, PagoNomina, DatosNuevaEmpresa, UsuarioDisponible, VentaDetalle
 } from '../compartido/tipos'
 import type { PeriodoNomina } from '../compartido/reglas/nomina'
 
@@ -57,6 +57,7 @@ const api = {
   productos: {
     listar: () => pedir<Producto[]>('productos:listar'),
     guardar: (d: DatosProducto) => pedir<Producto>('productos:guardar', d),
+    quitar: (id: number) => pedir<void>('productos:quitar', id),
     movimientos: (id: number) => pedir<Movimiento[]>('productos:movimientos', id),
     registrarMovimiento: (d: DatosMovimiento) => pedir<Producto>('productos:movimiento', d)
   },
@@ -70,7 +71,10 @@ const api = {
     agregarTamano: (ml: number, precios: { porcentajeId: number; precio: number }[]) => pedir<void>('fragancias:agregarTamano', ml, precios)
   },
   ventas: {
-    cobrar: (d: DatosCobro) => pedir<ResultadoCobro>('ventas:cobrar', d)
+    cobrar: (d: DatosCobro) => pedir<ResultadoCobro>('ventas:cobrar', d),
+    hoy: () => pedir<VentaDetalle[]>('ventas:hoy'),
+    detalle: (id: number) => pedir<VentaDetalle>('ventas:detalle', id),
+    anular: (id: number) => pedir<VentaDetalle>('ventas:anular', id)
   },
   roles: {
     listar: () => pedir<Rol[]>('roles:listar'),

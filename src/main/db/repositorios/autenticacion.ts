@@ -68,6 +68,7 @@ export function completarAsistente(db: Database.Database, d: DatosAsistente): Se
   const usuarioId = db.transaction(() => {
     db.prepare('UPDATE empresas SET nombre = ?, tipo = ? WHERE id = ?').run(d.empresa.trim(), d.tipo.trim() || 'Tienda', empresaId)
     guardarConfiguracion(db, empresaId, 'tema', d.tema)
+    if (!d.ejemplo) borrarDatosDeEjemplo(db, empresaId)
 
     // Categorías: se quitan las que se borraron (si no tienen productos), se renombran y se crean las nuevas.
     const actuales = db.prepare('SELECT id FROM categorias WHERE empresa_id = ?').all(empresaId) as { id: number }[]
@@ -105,4 +106,24 @@ export function completarAsistente(db: Database.Database, d: DatosAsistente): Se
     return id
   })()
   return cargarSesion(db, usuarioId, empresaId)
+}
+
+/**
+ * Empezar desde cero: quita el inventario, las fragancias, los proveedores, los empleados y las promociones de ejemplo.
+ * Solo se usa en el asistente de primer uso, cuando todavía no puede haber ventas reales.
+ * Se conservan las categorías (las eligió la persona en el asistente) y la tabla de precios de fragancias como plantilla vacía de existencias.
+ */
+export function borrarDatosDeEjemplo(db: Database.Database, empresaId: number): void {
+  const ventas = (db.prepare('SELECT COUNT(*) AS n FROM ventas WHERE empresa_id = ?').get(empresaId) as { n: number }).n
+  if (ventas > 0) throw new Error('Esta empresa ya tiene ventas: no se borran datos.')
+  db.prepare('DELETE FROM movimientos_inventario WHERE empresa_id = ?').run(empresaId)
+  db.prepare('DELETE FROM detalle_orden WHERE orden_id IN (SELECT id FROM ordenes_compra WHERE empresa_id = ?)').run(empresaId)
+  db.prepare('DELETE FROM ordenes_compra WHERE empresa_id = ?').run(empresaId)
+  db.prepare('DELETE FROM productos WHERE empresa_id = ?').run(empresaId)
+  db.prepare('DELETE FROM proveedores WHERE empresa_id = ?').run(empresaId)
+  db.prepare('DELETE FROM esencias WHERE empresa_id = ?').run(empresaId)
+  db.prepare('DELETE FROM frascos WHERE empresa_id = ?').run(empresaId)
+  db.prepare('DELETE FROM promociones WHERE empresa_id = ?').run(empresaId)
+  db.prepare('DELETE FROM pagos_nomina WHERE empleado_id IN (SELECT id FROM empleados WHERE empresa_id = ?)').run(empresaId)
+  db.prepare('DELETE FROM empleados WHERE empresa_id = ?').run(empresaId)
 }

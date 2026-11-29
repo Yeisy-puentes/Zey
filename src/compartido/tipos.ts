@@ -161,6 +161,8 @@ export interface DatosAsistente {
   usuario: string
   clave: string
   tema: NombreTema
+  /** true = conservar los productos, esencias, proveedores y empleados de ejemplo; false = empezar desde cero. */
+  ejemplo: boolean
 }
 
 export interface DatosEmpresa {
@@ -399,4 +401,16 @@ export interface UsuarioDisponible {
   nombre: string
   usuario: string
   empresas: string
+}
+
+// ── Recibos y ventas del día ──
+
+export interface VentaDetalle {
+  id: number
+  fecha: string
+  total: number
+  medioPago: MedioPago
+  vendedor: string
+  anulada: boolean
+  lineas: { descripcion: string; cantidad: number; precioUnitario: number }[]
 }

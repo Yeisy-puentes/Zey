@@ -20,6 +20,8 @@ export default function Asistente(): JSX.Element {
   const [empresa, setEmpresa] = useState('')
   const [tipo, setTipo] = useState('Perfumería')
   const [logo, setLogo] = useState<string | null>(null)
+  // Una empresa real empieza vacía; los datos de ejemplo sirven para conocer Zey.
+  const [ejemplo, setEjemplo] = useState(false)
   const [categorias, setCategorias] = useState<Cat[]>([])
   const [nuevaCat, setNuevaCat] = useState('')
   const [nombre, setNombre] = useState('')
@@ -75,7 +77,7 @@ export default function Asistente(): JSX.Element {
     if (paso < PASOS.length - 1) { setPaso(paso + 1); return }
     setGuardando(true)
     try {
-      await completarAsistente({ empresa, tipo, categorias, nombre, usuario, clave, tema })
+      await completarAsistente({ empresa, tipo, categorias, nombre, usuario, clave, tema, ejemplo })
     } catch (err) {
       setError(mensajeDe(err))
       setGuardando(false)
@@ -112,6 +114,18 @@ export default function Asistente(): JSX.Element {
               </div>
               <div style={{ flex: 1, fontSize: 13, color: 'var(--muted)' }}>Logo (opcional). PNG o JPG; sale en recibos e informes.</div>
               <button type="button" onClick={elegirLogo} className="boton boton-borde" style={{ height: 42, fontSize: 13 }}>{logo ? 'Cambiar' : 'Subir logo'}</button>
+            </div>
+            <div role="group" aria-labelledby="como-empiezas" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span id="como-empiezas" style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)' }}>¿Cómo quieres empezar?</span>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
+                {([[false, 'Desde cero', 'Sin productos: cargas los tuyos.'], [true, 'Con datos de ejemplo', 'Productos y fragancias de una perfumería, para conocer Zey.']] as const).map(([v, t, d]) => (
+                  <button key={t} type="button" aria-pressed={ejemplo === v} onClick={() => setEjemplo(v)}
+                    style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 14, border: `2px solid ${ejemplo === v ? '#2EE6A8' : 'rgba(var(--ov),.16)'}`, background: ejemplo === v ? 'rgba(46,230,168,.12)' : 'transparent', color: 'var(--text)', cursor: 'pointer' }}>
+                    <strong style={{ display: 'block', fontSize: 14 }}>{t}</strong>
+                    <span style={{ display: 'block', fontSize: 12, color: 'var(--muted)' }}>{d}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}

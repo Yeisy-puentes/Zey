@@ -104,3 +104,27 @@ input[type='number']::-webkit-inner-spin-button { opacity: .5; }
 }
 
 dialog::backdrop { background: transparent; }
+
+/* ── Recibo (vista previa e impresión): siempre blanco y negro ── */
+.recibo {
+  background: #FFFFFF; color: #000000; font-family: 'DM Sans', Arial, sans-serif; font-size: 12px; line-height: 1.35;
+  padding: 12px; text-align: center; max-width: 100%;
+}
+.recibo-logo { width: 56px; height: 56px; object-fit: contain; display: block; margin: 0 auto 4px; }
+.recibo-empresa { font-weight: 800; font-size: 15px; }
+.recibo-linea { border-top: 1px dashed #000000; margin: 6px 0; }
+.recibo-item { text-align: left; margin-bottom: 4px; }
+.recibo-fila { display: flex; justify-content: space-between; gap: 8px; text-align: left; font-variant-numeric: tabular-nums; }
+.recibo-total { font-weight: 800; font-size: 15px; }
+.recibo-anulada { font-weight: 800; border: 2px solid #000000; margin: 6px 0; padding: 2px; }
+.recibo-pie { font-style: italic; }
+#recibo-imprimible { display: none; }
+
+@media print {
+  @page { margin: 3mm; }
+  html, body { background: #FFFFFF !important; }
+  body > *:not(#recibo-imprimible) { display: none !important; }
+  dialog, dialog::backdrop { display: none !important; }
+  #recibo-imprimible { display: block !important; }
+  #recibo-imprimible .recibo { padding: 0; }
+}

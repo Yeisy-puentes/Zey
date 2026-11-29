@@ -26,6 +26,7 @@ export default function Productos(): JSX.Element {
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
+  const [aviso, setAviso] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [filtro, setFiltro] = useState<FiltroEstado>('Todos')
   const [categoria, setCategoria] = useState<number | 'todas'>('todas')
@@ -38,7 +39,7 @@ export default function Productos(): JSX.Element {
       const [p, c] = await Promise.all([pedir(zey.productos.listar()), pedir(zey.categorias.listar())])
       setProductos(p)
       setCategorias(c)
-      setSeleccion((s) => s ?? p[0]?.id ?? null)
+      setSeleccion((s) => (s && p.some((x) => x.id === s) ? s : p[0]?.id ?? null))
       setError('')
     } catch (e) {
       setError(mensajeDe(e))
@@ -125,6 +126,7 @@ export default function Productos(): JSX.Element {
       </div>
 
       {error && <div role="alert" className="aviso-error">{error}</div>}
+      {aviso && <div role="status" style={{ fontSize: 14, fontWeight: 800, color: 'var(--okt)' }}>{aviso}</div>}
 
       <div className={estilos.cuerpo}>
         <ul aria-label="Lista de productos" className={estilos.lista}>
@@ -176,6 +178,13 @@ export default function Productos(): JSX.Element {
         categorias={categorias}
         onCerrar={() => setFormulario({ abierto: false, producto: null })}
         onGuardado={alGuardar}
+        onQuitado={(nombre) => {
+          setFormulario({ abierto: false, producto: null })
+          setSeleccion(null)
+          setError('')
+          setAviso(`${nombre} salió del catálogo.`)
+          cargar()
+        }}
       />
     </main>
   )
