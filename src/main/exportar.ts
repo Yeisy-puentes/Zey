@@ -20,8 +20,8 @@ const valor = (n: number, unidad: 'pesos' | 'unidades'): string => (unidad === '
 const nombreArchivo = (s: string): string => s.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim()
 
 async function pedirRuta(ventana: BrowserWindow | null, nombre: string, ext: 'pdf' | 'xlsx'): Promise<string | null> {
-  // Solo para pruebas: ZEY_EXPORTAR_EN=/carpeta guarda ahí sin abrir el diálogo "Guardar como".
-  if (process.env['ZEY_EXPORTAR_EN']) return join(process.env['ZEY_EXPORTAR_EN'], `${nombreArchivo(nombre)}.${ext}`)
+  // Solo en desarrollo (nunca en la app instalada): ZEY_EXPORTAR_EN=/carpeta guarda ahí sin abrir el diálogo "Guardar como".
+  if (!app.isPackaged && process.env['ZEY_EXPORTAR_EN']) return join(process.env['ZEY_EXPORTAR_EN'], `${nombreArchivo(nombre)}.${ext}`)
   const opciones = {
     title: 'Guardar como',
     defaultPath: join(app.getPath('documents'), `${nombreArchivo(nombre)}.${ext}`),
@@ -36,7 +36,7 @@ async function htmlAPdfDatos(html: string): Promise<Buffer> {
   const oculta = new BrowserWindow({ show: false, webPreferences: { javascript: false, sandbox: true } })
   try {
     await oculta.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
-    return await oculta.webContents.printToPDF({ pageSize: 'Letter', printBackground: true, margins: { marginType: 'default' } })
+    return await oculta.webContents.printToPDF({ pageSize: 'Letter', printBackground: true })
   } finally {
     oculta.destroy()
   }

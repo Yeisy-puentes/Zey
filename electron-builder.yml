@@ -12,6 +12,16 @@ asarUnpack:
   - node_modules/better-sqlite3/**
 artifactName: Zey-${version}-${os}-${arch}.${ext}
 
+# Fusibles de Electron: la app instalada no se puede usar como Node, no acepta NODE_OPTIONS
+# ni --inspect, cifra sus cookies y solo carga su propio código (revisando que no se haya alterado).
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+
 mac:
   category: public.app-category.business
   icon: recursos/icono.png

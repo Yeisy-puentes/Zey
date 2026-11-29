@@ -1,14 +1,15 @@
 // Proceso principal de Zey: crea la ventana y abre la base de datos.
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow } from 'electron'
 import { join } from 'path'
 import { registrarCanales } from './ipc'
 import { cerrarBase } from './db/conexion'
 import { copiaAlCerrar, iniciarCopiasAutomaticas, necesitaCopiaAlCerrar } from './drive/copias'
 import { iniciarActualizaciones } from './actualizaciones'
+import { aplicarCandados } from './seguridad'
 import icono from '../../recursos/icono.png?asset'
 
-// Para pruebas: ZEY_DATOS=/ruta/temporal usa otra carpeta de datos (y otra base) sin tocar la real.
-if (process.env['ZEY_DATOS']) app.setPath('userData', process.env['ZEY_DATOS'])
+// Solo en desarrollo (nunca en la app instalada): ZEY_DATOS=/ruta/temporal usa otra carpeta de datos (y otra base) sin tocar la real.
+if (!app.isPackaged && process.env['ZEY_DATOS']) app.setPath('userData', process.env['ZEY_DATOS'])
 
 function crearVentana(): void {
   const ventana = new BrowserWindow({
@@ -31,12 +32,6 @@ function crearVentana(): void {
 
   ventana.once('ready-to-show', () => ventana.show())
 
-  // Los enlaces externos se abren en el navegador, nunca dentro de la app.
-  ventana.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//.test(url)) shell.openExternal(url)
-    return { action: 'deny' }
-  })
-
   if (!app.isPackaged && process.env['ELECTRON_RENDERER_URL']) {
     ventana.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
@@ -55,6 +50,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     if (process.platform === 'darwin') app.dock?.setIcon(icono)
+    aplicarCandados()
     registrarCanales()
     crearVentana()
     iniciarCopiasAutomaticas()

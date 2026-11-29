@@ -1,7 +1,8 @@
 // Conexión con la cuenta de Google del cliente (OAuth 2.0 para apps de escritorio, con PKCE y redirección local).
 // Se pide solo el permiso drive.file: Zey ve únicamente los archivos que ella misma crea en Drive.
 // El token de actualización se guarda cifrado con el llavero del sistema (safeStorage); nunca en texto plano.
-import { safeStorage, shell } from 'electron'
+import { safeStorage } from 'electron'
+import { abrirEnNavegador } from '../seguridad'
 import { createHash, randomBytes } from 'crypto'
 import { createServer } from 'http'
 import type { AddressInfo } from 'net'
@@ -84,7 +85,7 @@ export async function conectarGoogle(db: Database.Database, E: number): Promise<
         client_id: CLIENTE_ID, redirect_uri: `http://127.0.0.1:${puerto}`, response_type: 'code', scope: PERMISOS,
         code_challenge: reto, code_challenge_method: 'S256', state: estado, access_type: 'offline', prompt: 'consent'
       }).toString()
-      shell.openExternal(url.toString())
+      abrirEnNavegador(url.toString())
     })
   })
 

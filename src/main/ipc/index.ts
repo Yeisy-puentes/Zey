@@ -1,6 +1,10 @@
 // Canales IPC: la interfaz pide datos al proceso principal, que es el único que toca SQLite.
 // Cada canal revisa aquí la sesión y el permiso; ocultar un botón en la pantalla no basta.
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron'
+import { esPantallaPropia } from '../seguridad'
+import { LimiteDeIntentos } from '../intentos'
+
+const limite = new LimiteDeIntentos()
 import type Database from 'better-sqlite3'
 import type {
   DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario, Esencia, Frasco, PeriodoInforme, Promocion,
@@ -28,6 +32,11 @@ import { buscarActualizacion, descargarActualizacion, estadoActualizacion, insta
 import { colorInforme } from '@compartido/informes'
 import { cobrarVenta } from '../db/repositorios/ventas'
 import * as ventas from '../db/repositorios/ventas'
+
+/** Solo se atienden pedidos que vienen de una pantalla de Zey (no de una página externa). */
+function exigirPantallaPropia(e: IpcMainInvokeEvent): void {
+  if (!esPantallaPropia(e.senderFrame?.url)) throw new Error('Pedido no permitido.')
+}
 
 /** Contexto de cada llamada: base, empresa y usuario de la sesión. */
 interface Ctx { db: Database.Database; E: number; U: number; sesion: Sesion }
@@ -63,18 +72,26 @@ export function registrarCanales(): void {
   /** Canal con sesión y permiso. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const canal = <A extends any[], T>(nombre: string, acceso: Exclude<Acceso, 'publico'>, accion: (c: Ctx, ...args: A) => T): void => {
-    ipcMain.handle(nombre, (_e, ...args: A) => responder(nombre, () => accion(contexto(db, acceso), ...args)))
+    ipcMain.handle(nombre, (e, ...args: A) => responder(nombre, () => { exigirPantallaPropia(e); return accion(contexto(db, acceso), ...args) }))
   }
   /** Canal disponible antes de iniciar sesión. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const publico = <A extends any[], T>(nombre: string, accion: (...args: A) => T): void => {
-    ipcMain.handle(nombre, (_e, ...args: A) => responder(nombre, () => accion(...args)))
+    ipcMain.handle(nombre, (e, ...args: A) => responder(nombre, () => { exigirPantallaPropia(e); return accion(...args) }))
   }
 
   // ── Inicio de sesión y primer uso ──
   publico('inicio:estado', () => auth.estadoInicio(db))
   publico('sesion:entrar', (empresaId: number, usuario: string, clave: string) => {
-    const s = auth.iniciarSesion(db, empresaId, usuario, clave)
+    limite.revisar(empresaId, usuario)
+    let s: Sesion
+    try {
+      s = auth.iniciarSesion(db, empresaId, usuario, clave)
+    } catch (e) {
+      limite.fallo(empresaId, usuario)
+      throw e
+    }
+    limite.exito(empresaId, usuario)
     fijarSesion(s)
     return s
   })
@@ -94,6 +111,7 @@ export function registrarCanales(): void {
   ipcMain.handle('empresa:elegirLogo', async (e) => {
     let empresaId: number
     try {
+      exigirPantallaPropia(e)
       empresaId = auth.necesitaAsistente(db)
         ? (db.prepare('SELECT id FROM empresas ORDER BY id LIMIT 1').get() as { id: number }).id
         : contexto(db, 'ajustes').E
@@ -268,6 +286,7 @@ export function registrarCanales(): void {
 function canalAsync<A extends any[], T>(nombre: string, acceso: Permiso | Permiso[], accion: (c: Ctx, v: BrowserWindow | null, ...args: A) => Promise<T>): void {
   ipcMain.handle(nombre, async (e, ...args: A): Promise<Respuesta<T>> => {
     try {
+      exigirPantallaPropia(e)
       const c = contexto(obtenerBase(), acceso)
       return { ok: true, datos: await accion(c, BrowserWindow.fromWebContents(e.sender), ...args) }
     } catch (error) {
