@@ -10,7 +10,22 @@ permissions:
   contents: write
 
 jobs:
+  # Se crea la versión una sola vez antes de armar los instaladores. Si Mac y Windows la crean al mismo tiempo,
+  # GitHub deja dos versiones con la misma etiqueta y las actualizaciones automáticas leen la que no corresponde.
+  crear-version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Crear la versión en GitHub (si no existe)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ETIQUETA: ${{ github.ref_name }}
+        run: |
+          gh release view "$ETIQUETA" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$ETIQUETA" --repo "$GITHUB_REPOSITORY" --title "${ETIQUETA#v}" --verify-tag \
+                 --notes "Descarga el instalador para tu computador: .exe para Windows, -mac-arm64.dmg para Mac con chip Apple y -mac-x64.dmg para Mac con Intel."
+
   publicar:
+    needs: crear-version
     strategy:
       fail-fast: false
       matrix:
