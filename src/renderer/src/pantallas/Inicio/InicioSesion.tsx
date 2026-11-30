@@ -1,6 +1,8 @@
 // Inicio de sesión: 1. Elige la empresa, 2. Usuario y contraseña.
-import { useState, type FormEvent } from 'react'
-import { mensajeDe } from '@/api'
+import { useEffect, useState, type FormEvent } from 'react'
+import { mensajeDe, pedir, zey } from '@/api'
+import Dialogo from '@/componentes/comunes/Dialogo'
+import { MostrarCodigo } from '@/componentes/comunes/CodigoRecuperacion'
 import { useSesion } from '@/estado/sesion'
 import LayoutInicio from './LayoutInicio'
 
@@ -15,6 +17,7 @@ export default function InicioSesion(): JSX.Element {
   const [clave, setClave] = useState('')
   const [error, setError] = useState('')
   const [ayuda, setAyuda] = useState(false)
+  const [recuperar, setRecuperar] = useState(false)
   const [entrando, setEntrando] = useState(false)
   const elegida = empresas.find((e) => e.id === empresaId)
 
@@ -80,11 +83,99 @@ export default function InicioSesion(): JSX.Element {
           <span style={{ color: 'var(--muted)' }}>Funciona sin internet</span>
         </div>
         {ayuda && (
-          <p role="status" style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
-            Pide a quien administra Zey que te asigne una contraseña nueva en Ajustes · Roles y usuarios.
-          </p>
+          <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, color: 'var(--muted)' }}>
+            <p style={{ margin: 0 }}>Pide a quien administra Zey que te asigne una contraseña nueva en Ajustes · Roles y usuarios.</p>
+            <p style={{ margin: 0 }}>
+              ¿Eres quien administra?{' '}
+              <button type="button" onClick={() => setRecuperar(true)}
+                style={{ border: 0, background: 'none', padding: 0, color: 'var(--link)', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', fontSize: 13 }}>
+                Usar mi código de recuperación
+              </button>
+            </p>
+          </div>
         )}
       </form>
+      <DialogoRecuperar abierto={recuperar} usuarioInicial={usuario}
+        onCerrar={() => setRecuperar(false)}
+        onListo={(u) => { setRecuperar(false); setAyuda(false); setUsuario(u); setClave(''); setError('') }} />
     </LayoutInicio>
+  )
+}
+
+/** Quien administra se pone una contraseña nueva con su código de recuperación. */
+function DialogoRecuperar({ abierto, usuarioInicial, onCerrar, onListo }: {
+  abierto: boolean
+  usuarioInicial: string
+  onCerrar: () => void
+  onListo: (usuario: string) => void
+}): JSX.Element | null {
+  const [usuario, setUsuario] = useState('')
+  const [codigo, setCodigo] = useState('')
+  const [clave, setClave] = useState('')
+  const [repetir, setRepetir] = useState('')
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [nuevo, setNuevo] = useState<string | null>(null)
+  const [guardado, setGuardado] = useState(false)
+
+  useEffect(() => {
+    if (!abierto) return
+    setUsuario(usuarioInicial); setCodigo(''); setClave(''); setRepetir(''); setError(''); setNuevo(null); setGuardado(false)
+  }, [abierto, usuarioInicial])
+
+  const enviar = async (e: FormEvent): Promise<void> => {
+    e.preventDefault()
+    if (!usuario.trim() || !codigo.trim()) { setError('Escribe tu usuario y el código de recuperación.'); return }
+    if (clave.length < 6) { setError('La contraseña nueva debe tener al menos 6 caracteres.'); return }
+    if (clave !== repetir) { setError('Las dos contraseñas no son iguales.'); return }
+    setEnviando(true)
+    try {
+      setNuevo(await pedir(zey.recuperacion.usar(codigo, usuario, clave)))
+      setError('')
+    } catch (err) { setError(mensajeDe(err)) } finally { setEnviando(false) }
+  }
+
+  const boton = { height: 50, borderRadius: 14, border: 0, fontWeight: 800, fontSize: 15, cursor: 'pointer' }
+  return (
+    <Dialogo abierto={abierto} titulo="Recuperar el acceso" onCerrar={() => { if (!nuevo || guardado) onCerrar() }}
+      estiloPanel={{ maxWidth: 480, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {nuevo ? (
+        <>
+          <h2 className="grotesca" style={{ margin: 0, fontSize: 26 }}>Listo, ya tienes contraseña nueva</h2>
+          <p style={{ margin: 0, color: 'var(--muted)', fontSize: 14 }}>El código que usaste ya no sirve. Este es tu código nuevo:</p>
+          <MostrarCodigo codigo={nuevo} guardado={guardado} onGuardado={setGuardado} />
+          <button type="button" disabled={!guardado} onClick={() => onListo(usuario.trim())}
+            style={{ ...boton, background: 'var(--accent)', color: '#FFFFFF', opacity: guardado ? 1 : 0.5, cursor: guardado ? 'pointer' : 'not-allowed' }}>
+            Ir a entrar
+          </button>
+        </>
+      ) : (
+        <form onSubmit={enviar} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <h2 className="grotesca" style={{ margin: 0, fontSize: 26 }}>Recuperar el acceso</h2>
+          <p style={{ margin: 0, color: 'var(--muted)', fontSize: 14 }}>
+            Escribe tu usuario, el código de recuperación que guardaste (ZEY-…) y tu contraseña nueva.
+          </p>
+          <label className="etiqueta-campo">Usuario
+            <input autoComplete="username" value={usuario} onChange={(e) => setUsuario(e.target.value)} style={CAMPO} autoFocus={!usuarioInicial} />
+          </label>
+          <label className="etiqueta-campo">Código de recuperación
+            <input autoComplete="off" spellCheck={false} placeholder="ZEY-XXXX-XXXX-XXXX-XXXX" value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+              style={{ ...CAMPO, letterSpacing: '.05em' }} autoFocus={!!usuarioInicial} />
+          </label>
+          <label className="etiqueta-campo">Contraseña nueva
+            <input type="password" autoComplete="new-password" value={clave} onChange={(e) => setClave(e.target.value)} style={CAMPO} />
+          </label>
+          <label className="etiqueta-campo">Repite la contraseña nueva
+            <input type="password" autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} style={CAMPO} />
+          </label>
+          {error && <div role="alert" className="aviso-error">{error}</div>}
+          <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>¿No tienes el código? Pide ayuda a quien te instaló Zey.</p>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button type="button" onClick={onCerrar} style={{ ...boton, flex: 1, background: 'transparent', color: 'var(--text)', border: '1px solid rgba(var(--ov),.2)' }}>Cancelar</button>
+            <button type="submit" disabled={enviando} style={{ ...boton, flex: 1, background: 'var(--accent)', color: '#FFFFFF' }}>{enviando ? 'Revisando…' : 'Cambiar contraseña'}</button>
+          </div>
+        </form>
+      )}
+    </Dialogo>
   )
 }

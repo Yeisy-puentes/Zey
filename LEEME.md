@@ -21,6 +21,14 @@ App de escritorio de inventario y ventas (Electron + React + Vite + TypeScript, 
    - *Productos → + Nuevo producto* (o *Ajustes → Catálogo*) para cargar el inventario.
    - *Ajustes → Copias en Drive:* conecta la cuenta de Google de la empresa para tener copias.
 
+### Si alguien olvida su usuario o contraseña
+
+- **Una persona que vende:** quien administra ve los usuarios y le pone una contraseña nueva en *Ajustes → Roles y usuarios → Contraseña*.
+- **Quien administra:** en la pantalla de entrada, *Olvidé mi contraseña → Usar mi código de recuperación*. El código (`ZEY-XXXX-XXXX-XXXX-XXXX`) se crea la primera vez que entra quien administra, y se puede generar otro en *Ajustes → Roles y usuarios*. Al usarlo, Zey da un código nuevo.
+- **Quien administra no tiene código** (Zey instalada antes de la 0.5.3 y nadie lo creó): con Zey **actualizada a 0.5.3 o más**, ábrela desde la terminal con la opción `--crear-codigo-recuperacion`. Zey muestra un código; luego se usa como en el punto anterior. Esta opción solo funciona si el computador todavía no tiene código.
+  - Mac (Terminal): `/Applications/Zey.app/Contents/MacOS/Zey --crear-codigo-recuperacion`
+  - Windows (Símbolo del sistema): `"%LOCALAPPDATA%\Programs\Zey\Zey.exe" --crear-codigo-recuperacion`
+
 Los datos quedan en el mismo computador: en Windows en `%APPDATA%\Zey`, en Mac en `~/Library/Application Support/Zey`.
 
 ---

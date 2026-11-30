@@ -5,6 +5,7 @@ import { NOMBRE_PERMISO, PERMISOS } from '@compartido/permisos'
 import { mensajeDe, pedir, zey } from '@/api'
 import { useSesion } from '@/estado/sesion'
 import Dialogo from '@/componentes/comunes/Dialogo'
+import { DialogoCodigoNuevo } from '@/componentes/comunes/CodigoRecuperacion'
 
 const RC = ['#2EE6A8', '#4CC9F0', '#FFB627', '#F15BB5', '#9B5DE5', '#FF6B6B']
 const CAMPO = { height: 46, borderRadius: 12, border: '1px solid rgba(var(--ov),.16)', background: 'var(--card)', color: 'var(--text)', padding: '0 12px', fontSize: 15, width: '100%' }
@@ -127,6 +128,8 @@ export default function RolesUsuarios(): JSX.Element {
 
       {aviso && <div role={aviso.ok ? 'status' : 'alert'} style={{ fontSize: 14, fontWeight: 800, color: aviso.ok ? 'var(--okt)' : 'var(--badt)' }}>{aviso.texto}</div>}
 
+      <SeccionRecuperacion />
+
       <DialogoUsuario
         estado={dialogo}
         roles={roles}
@@ -237,5 +240,49 @@ function DialogoUsuario({ estado, roles, onCerrar, onListo }: {
         </div>
       </form>
     </Dialogo>
+  )
+}
+
+/** Código de recuperación de quien administra todas las empresas: ver si existe y generar uno nuevo. */
+function SeccionRecuperacion(): JSX.Element | null {
+  const [estado, setEstado] = useState<{ administrable: boolean; tieneCodigo: boolean } | null>(null)
+  const [confirmar, setConfirmar] = useState(false)
+  const [codigo, setCodigo] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const cargar = (): void => { pedir(zey.recuperacion.estado()).then(setEstado).catch(() => setEstado(null)) }
+  useEffect(cargar, [])
+  if (!estado?.administrable) return null
+
+  const generar = async (): Promise<void> => {
+    try {
+      setCodigo(await pedir(zey.recuperacion.generar()))
+      setConfirmar(false)
+      setError('')
+    } catch (e) { setError(mensajeDe(e)) }
+  }
+
+  return (
+    <section className="tarjeta" style={{ padding: 22 }}>
+      <div>
+        <h2 className="grotesca" style={{ margin: 0, fontSize: 24 }}>Código de recuperación</h2>
+        <p style={{ margin: '4px 0 0', color: 'var(--muted)', fontSize: 14 }}>
+          Si quien administra olvida su contraseña, con este código se pone una nueva desde “Olvidé mi contraseña”.
+          {estado.tieneCodigo ? ' Ya hay un código guardado.' : ' Todavía no hay código: créalo ahora.'}
+        </p>
+      </div>
+      {error && <div role="alert" className="aviso-error">{error}</div>}
+      {confirmar ? (
+        <div role="alert" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 14, fontWeight: 700 }}>
+          El código anterior dejará de servir. ¿Generar uno nuevo?
+          <button type="button" onClick={generar} className="boton" style={{ height: 40, background: 'var(--accent)', color: '#FFFFFF', border: 0 }}>Sí, generar</button>
+          <button type="button" onClick={() => setConfirmar(false)} className="boton boton-borde" style={{ height: 40 }}>No</button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => (estado.tieneCodigo ? setConfirmar(true) : generar())} className="boton boton-borde" style={{ height: 44, alignSelf: 'flex-start' }}>
+          {estado.tieneCodigo ? 'Generar un código nuevo' : 'Crear código de recuperación'}
+        </button>
+      )}
+      <DialogoCodigoNuevo codigo={codigo} titulo="Tu nuevo código de recuperación" onCerrar={() => { setCodigo(null); cargar() }} />
+    </section>
   )
 }

@@ -6,6 +6,7 @@ import { cerrarBase } from './db/conexion'
 import { copiaAlCerrar, iniciarCopiasAutomaticas, necesitaCopiaAlCerrar } from './drive/copias'
 import { iniciarActualizaciones } from './actualizaciones'
 import { aplicarCandados } from './seguridad'
+import { atenderEmergencia } from './emergencia'
 import icono from '../../recursos/icono.png?asset'
 
 // Solo en desarrollo (nunca en la app instalada): ZEY_DATOS=/ruta/temporal usa otra carpeta de datos (y otra base) sin tocar la real.
@@ -43,9 +44,10 @@ function crearVentana(): void {
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_e, argv) => {
     const v = BrowserWindow.getAllWindows()[0]
     if (v) { if (v.isMinimized()) v.restore(); v.focus() }
+    atenderEmergencia(argv).catch(() => {})
   })
 
   app.whenReady().then(() => {
@@ -53,6 +55,7 @@ if (!app.requestSingleInstanceLock()) {
     aplicarCandados()
     registrarCanales()
     crearVentana()
+    atenderEmergencia(process.argv).catch(() => {})
     iniciarCopiasAutomaticas()
     iniciarActualizaciones()
     app.on('activate', () => {

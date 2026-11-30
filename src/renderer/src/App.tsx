@@ -5,6 +5,7 @@ import { ProveedorSesion, useSesion } from './estado/sesion'
 import { ProveedorTema } from './estado/tema'
 import { ProveedorBandeja } from './estado/bandeja'
 import Marco from './componentes/marco/Marco'
+import { AvisoCodigoRecuperacion } from './componentes/comunes/CodigoRecuperacion'
 import InicioSesion from './pantallas/Inicio/InicioSesion'
 import Asistente from './pantallas/Inicio/Asistente'
 import Panel from './pantallas/Panel/Panel'
@@ -47,6 +48,8 @@ function Puerta(): JSX.Element | null {
   return (
     // La bandeja se reinicia al cambiar de usuario o de empresa.
     <ProveedorBandeja key={`${sesion.usuario.id}-${sesion.empresa.id}`}>
+      {/* Una vez por sesión: si quien administra no tiene código de recuperación, se le pide crearlo. */}
+      <AvisoCodigoRecuperacion key={sesion.usuario.id} />
       <HashRouter>
         <Routes>
           <Route element={<Marco />}>

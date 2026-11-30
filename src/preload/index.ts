@@ -27,6 +27,12 @@ const api = {
     actual: () => pedir<Sesion>('sesion:actual'),
     cambiarEmpresa: (empresaId: number) => pedir<Sesion>('sesion:cambiarEmpresa', empresaId)
   },
+  recuperacion: {
+    /** Devuelve el código nuevo (el usado deja de servir). */
+    usar: (codigo: string, usuario: string, clave: string) => pedir<string>('recuperacion:usar', codigo, usuario, clave),
+    estado: () => pedir<{ administrable: boolean; tieneCodigo: boolean }>('recuperacion:estado'),
+    generar: () => pedir<string>('recuperacion:generar')
+  },
   asistente: {
     datos: () => pedir<{ empresa: DatosEmpresa; categorias: Categoria[] }>('asistente:categorias'),
     completar: (d: DatosAsistente) => pedir<Sesion>('asistente:completar', d)

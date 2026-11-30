@@ -19,6 +19,7 @@ import * as configuracion from '../db/repositorios/configuracion'
 import * as empresa from '../db/repositorios/empresa'
 import * as auth from '../db/repositorios/autenticacion'
 import * as usuarios from '../db/repositorios/usuarios'
+import * as recuperacion from '../db/repositorios/recuperacion'
 import * as catalogo from '../db/repositorios/catalogo'
 import { resumenPanel } from '../db/repositorios/panel'
 import * as compras from '../db/repositorios/compras'
@@ -96,6 +97,26 @@ export function registrarCanales(): void {
     return s
   })
   publico('sesion:salir', () => { fijarSesion(null) })
+  // Código de recuperación: quien administra todas las empresas se pone una contraseña nueva si la olvidó.
+  publico('recuperacion:usar', (codigo: string, usuario: string, clave: string) => {
+    limite.revisar(0, 'recuperacion')
+    try {
+      const nuevo = recuperacion.recuperarConCodigo(db, codigo, usuario, clave)
+      limite.exito(0, 'recuperacion')
+      return nuevo
+    } catch (e) {
+      limite.fallo(0, 'recuperacion')
+      throw e
+    }
+  })
+  canal('recuperacion:estado', 'sesion', (c) => ({
+    administrable: usuarios.esAdministradorGeneral(c.db, c.U),
+    tieneCodigo: recuperacion.tieneCodigoRecuperacion(c.db)
+  }))
+  canal('recuperacion:generar', 'ajustes', (c) => {
+    if (!usuarios.esAdministradorGeneral(c.db, c.U)) throw new Error('Solo quien administra todas las empresas puede generar el código de recuperación.')
+    return recuperacion.crearCodigoRecuperacion(c.db)
+  })
   publico('asistente:completar', (d: DatosAsistente) => {
     const s = auth.completarAsistente(db, d)
     fijarSesion(s)
