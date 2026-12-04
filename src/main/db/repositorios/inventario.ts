@@ -37,6 +37,7 @@ export function prepararEmpresa(db: Database.Database, empresaId: number, fragan
   const conf = db.prepare('INSERT OR IGNORE INTO configuracion (empresa_id, clave, valor) VALUES (?, ?, ?)')
   conf.run(empresaId, 'modulo_fragancias', fragancias ? '1' : '0')
   conf.run(empresaId, 'margen_general', '50')
+  conf.run(empresaId, 'iva_compras_no_descontable', '0')
 }
 
 export function idTipo(db: Database.Database, empresaId: number, clave: ClaveTipo): number {

@@ -40,9 +40,19 @@ function ventasEntre(db: Database.Database, E: number, desde: Date, hasta: Date)
     .all(E, aTextoSqlite(desde), aTextoSqlite(hasta)) as { total: number; fecha: string; usuarioId: number | null }[]
 }
 
+/**
+ * Compras del período: facturas confirmadas (por su fecha) y órdenes antiguas ya recibidas que no pasaron por factura.
+ * La fecha de la factura se toma al mediodía local para que caiga en el día correcto.
+ */
 function comprasEntre(db: Database.Database, E: number, desde: Date, hasta: Date): { total: number; fecha: string }[] {
-  return db.prepare('SELECT COALESCE(total, 0) AS total, fecha FROM ordenes_compra WHERE empresa_id = ? AND fecha >= ? AND fecha < ?')
+  const facturas = (db.prepare("SELECT total, fecha FROM facturas_compra WHERE empresa_id = ? AND estado = 'confirmada'").all(E) as { total: number; fecha: string }[])
+    .map((f) => { const [a, m, d] = f.fecha.split('-').map(Number); return { total: f.total, momento: new Date(a, m - 1, d, 12) } })
+    .filter((f) => f.momento >= desde && f.momento < hasta)
+    .map((f) => ({ total: f.total, fecha: aTextoSqlite(f.momento) }))
+  const ordenes = db.prepare(`SELECT COALESCE(total, 0) AS total, fecha FROM ordenes_compra
+      WHERE empresa_id = ? AND estado = 'Recibida' AND factura_id IS NULL AND fecha >= ? AND fecha < ?`)
     .all(E, aTextoSqlite(desde), aTextoSqlite(hasta)) as { total: number; fecha: string }[]
+  return [...facturas, ...ordenes]
 }
 
 /** Suma valores en las columnas del período según su fecha. */

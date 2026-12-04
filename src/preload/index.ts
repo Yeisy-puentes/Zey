@@ -4,7 +4,8 @@ import type {
   Categoria, ConfiguracionFragancias, DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario,
   Esencia, EstadoInicio, Frasco, Informe, Movimiento, OrdenCompra, PeriodoInforme, Producto, Promocion, Proveedor, Respuesta, ResultadoCobro,
   ResumenPanel, Rol, Sesion, SugerenciaPedido, TipoInforme, Usuario, EstadoDrive, CopiaDrive, ProgresoCopia, EstadoActualizacion,
-  Empleado, Nomina, PagoNomina, DatosNuevaEmpresa, UsuarioDisponible, VentaDetalle, TipoProducto, Unidad, Margenes
+  Empleado, Nomina, PagoNomina, DatosNuevaEmpresa, UsuarioDisponible, VentaDetalle, TipoProducto, Unidad, Margenes,
+  DatosFactura, EstadoFactura, FacturaCompra, ResumenFactura, VistaPreviaFactura
 } from '../compartido/tipos'
 import type { PeriodoNomina } from '../compartido/reglas/nomina'
 
@@ -120,6 +121,17 @@ const api = {
   proveedores: {
     listar: () => pedir<Proveedor[]>('proveedores:listar'),
     guardar: (p: Omit<Proveedor, 'id'> & { id?: number }) => pedir<Proveedor>('proveedores:guardar', p)
+  },
+  facturas: {
+    listar: (filtro: { desde?: string; hasta?: string; proveedorId?: number | null; estado?: EstadoFactura | null } = {}) => pedir<ResumenFactura[]>('facturas:listar', filtro),
+    obtener: (id: number) => pedir<FacturaCompra>('facturas:obtener', id),
+    /** Crea o corrige un borrador (todavía no toca el inventario). */
+    guardar: (d: DatosFactura) => pedir<FacturaCompra>('facturas:guardar', d),
+    borrar: (id: number) => pedir<void>('facturas:borrar', id),
+    vistaPrevia: (id: number) => pedir<VistaPreviaFactura>('facturas:vistaPrevia', id),
+    confirmar: (id: number, precios: { productoId: number; precio: number }[]) => pedir<FacturaCompra>('facturas:confirmar', id, precios),
+    anular: (id: number, motivo: string) => pedir<FacturaCompra>('facturas:anular', id, motivo),
+    ivaNoDescontable: () => pedir<boolean>('facturas:ivaNoDescontable')
   },
   compras: {
     /** proveedorId null = productos sin proveedor asignado. */

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { Categoria, Producto, Promocion, TipoPromocion } from '@compartido/tipos'
 import { formatoMiles, formatoPesos, leerEntero } from '@compartido/reglas/dinero'
 import { mensajeDe, pedir, zey } from '@/api'
-import { MargenesGanancia, ModuloFragancias, TiposDeProducto, Unidades } from './TiposYMargenes'
+import { ImpuestosCompras, MargenesGanancia, ModuloFragancias, TiposDeProducto, Unidades } from './TiposYMargenes'
 import Lista from '@/componentes/comunes/Lista'
 
 const CAMPO = { height: 44, borderRadius: 12, border: '1px solid rgba(var(--ov),.16)', background: 'var(--card2)', color: 'var(--text)', padding: '0 12px', fontSize: 14, width: '100%' }
@@ -117,6 +117,7 @@ export default function Catalogo(): JSX.Element {
       </section>
 
       <MargenesGanancia key={categorias.length} />
+      <ImpuestosCompras />
       <TiposDeProducto />
       <Unidades />
 

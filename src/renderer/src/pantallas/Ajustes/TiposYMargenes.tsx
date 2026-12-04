@@ -282,3 +282,34 @@ export function MargenesGanancia(): JSX.Element {
     </section>
   )
 }
+
+/** IVA de compras: por defecto es descontable (no sube el costo). Si no lo es, se suma al costo real de cada producto. */
+export function ImpuestosCompras(): JSX.Element {
+  const [noDescontable, setNoDescontable] = useState<boolean | null>(null)
+  const [aviso, setAviso] = useState<Aviso>(null)
+  useEffect(() => { pedir(zey.configuracion.leer('iva_compras_no_descontable')).then((v) => setNoDescontable(v === '1')).catch((e) => setAviso({ ok: false, texto: mensajeDe(e) })) }, [])
+
+  const cambiar = async (v: boolean): Promise<void> => {
+    try {
+      await pedir(zey.configuracion.guardar('iva_compras_no_descontable', v ? '1' : '0'))
+      setNoDescontable(v)
+      setAviso({ ok: true, texto: v ? 'Desde ahora el IVA de las facturas suma al costo de los productos.' : 'Desde ahora el IVA de las facturas se guarda aparte y no sube el costo.' })
+    } catch (e) { setAviso({ ok: false, texto: mensajeDe(e) }) }
+  }
+
+  return (
+    <section className="tarjeta" style={{ padding: 22, gap: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+        <div style={{ flex: 1 }}>
+          <h2 className="grotesca" style={{ margin: 0, fontSize: 24 }}>IVA de las compras no descontable</h2>
+          <p style={{ margin: '4px 0 0', color: 'var(--muted)', fontSize: 14 }}>
+            Apagado (lo normal si declaras IVA): el IVA de las facturas se guarda aparte y no sube el costo. Encendido: el IVA se suma al costo real de cada producto.
+            Solo afecta las facturas que se confirmen desde ahora.
+          </p>
+        </div>
+        <Interruptor encendido={!!noDescontable} onCambiar={cambiar} etiqueta="IVA de las compras no descontable" disabled={noDescontable === null} />
+      </div>
+      <Mensaje m={aviso} />
+    </section>
+  )
+}

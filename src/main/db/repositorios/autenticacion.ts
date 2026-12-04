@@ -119,6 +119,9 @@ export function borrarDatosDeEjemplo(db: Database.Database, empresaId: number): 
   const ventas = (db.prepare('SELECT COUNT(*) AS n FROM ventas WHERE empresa_id = ?').get(empresaId) as { n: number }).n
   if (ventas > 0) throw new Error('Esta empresa ya tiene ventas: no se borran datos.')
   db.prepare('DELETE FROM movimientos_inventario WHERE empresa_id = ?').run(empresaId)
+  db.prepare('UPDATE ordenes_compra SET factura_id = NULL WHERE empresa_id = ?').run(empresaId)
+  db.prepare('DELETE FROM detalle_factura WHERE factura_id IN (SELECT id FROM facturas_compra WHERE empresa_id = ?)').run(empresaId)
+  db.prepare('DELETE FROM facturas_compra WHERE empresa_id = ?').run(empresaId)
   db.prepare('DELETE FROM detalle_orden WHERE orden_id IN (SELECT id FROM ordenes_compra WHERE empresa_id = ?)').run(empresaId)
   db.prepare('DELETE FROM ordenes_compra WHERE empresa_id = ?').run(empresaId)
   // Primero esencias y frascos: apuntan a su producto.

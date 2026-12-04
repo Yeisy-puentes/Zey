@@ -8,7 +8,7 @@ const limite = new LimiteDeIntentos()
 import type Database from 'better-sqlite3'
 import type {
   DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario, Esencia, Frasco, PeriodoInforme, Promocion,
-  Proveedor, Respuesta, Sesion, TipoInforme, Empleado, DatosNuevaEmpresa
+  Proveedor, Respuesta, Sesion, TipoInforme, Empleado, DatosNuevaEmpresa, DatosFactura
 } from '@compartido/tipos'
 import type { Permiso } from '@compartido/permisos'
 import { obtenerBase } from '../db/conexion'
@@ -24,6 +24,7 @@ import * as catalogo from '../db/repositorios/catalogo'
 import * as inventario from '../db/repositorios/inventario'
 import { resumenPanel } from '../db/repositorios/panel'
 import * as compras from '../db/repositorios/compras'
+import * as facturas from '../db/repositorios/facturas'
 import { calcularInforme } from '../db/repositorios/informes'
 import { informeAExcel, informeAPdf, informeExcelDatos, mostrarEnCarpeta, nominaAExcel, ordenAPdf, ordenPdfDatos } from '../exportar'
 import * as nomina from '../db/repositorios/nomina'
@@ -254,6 +255,15 @@ export function registrarCanales(): void {
   canal('compras:ordenes', 'compras', (c) => compras.listarOrdenes(c.db, c.E))
   canal('compras:crearOrden', 'compras', (c, proveedorId: number, lineas: { productoId: number; cantidad: number }[]) => compras.crearOrden(c.db, c.E, proveedorId, lineas))
   canal('compras:avanzar', 'compras', (c, id: number) => compras.avanzarOrden(c.db, c.E, c.U, id))
+  // Facturas de compra
+  canal('facturas:listar', 'compras', (c, filtro?: Parameters<typeof facturas.listarFacturas>[2]) => facturas.listarFacturas(c.db, c.E, filtro ?? {}))
+  canal('facturas:obtener', 'compras', (c, id: number) => facturas.obtenerFactura(c.db, c.E, id))
+  canal('facturas:guardar', 'compras', (c, d: DatosFactura) => facturas.guardarBorrador(c.db, c.E, c.U, d))
+  canal('facturas:borrar', 'compras', (c, id: number) => facturas.borrarBorrador(c.db, c.E, id))
+  canal('facturas:vistaPrevia', 'compras', (c, id: number) => facturas.vistaPrevia(c.db, c.E, id))
+  canal('facturas:confirmar', 'compras', (c, id: number, precios: { productoId: number; precio: number }[]) => facturas.confirmarFactura(c.db, c.E, c.U, id, Array.isArray(precios) ? precios : []))
+  canal('facturas:anular', 'compras', (c, id: number, motivo: string) => facturas.anularFactura(c.db, c.E, c.U, id, motivo))
+  canal('facturas:ivaNoDescontable', 'compras', (c) => facturas.ivaNoDescontable(c.db, c.E))
   canalAsync('compras:pdf', 'compras', (c, v, id: number) => ordenAPdf(v, compras.obtenerOrden(c.db, c.E, id), empresa.obtenerDatosEmpresa(c.db, c.E)))
 
   // ── Informes ──

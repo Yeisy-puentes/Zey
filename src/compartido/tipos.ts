@@ -323,6 +323,98 @@ export interface OrdenCompra {
   total: number
   fecha: string
   lineas: { productoId: number; nombre: string; cantidad: number; costo: number }[]
+  /** Borrador de factura creado al recibir la orden. */
+  facturaId: number | null
+}
+
+export type EstadoFactura = 'borrador' | 'confirmada' | 'anulada'
+
+export interface LineaFactura {
+  productoId: number
+  producto: string
+  unidad: string
+  cantidad: number
+  /** cantidad × precio unitario, en pesos */
+  subtotal: number
+  parteCostos: number
+  parteIva: number
+  /** Costo real por unidad (o por ml). */
+  costoUnitario: number
+  /** Al confirmar: cómo estaban el stock y el costo, y cómo quedó el costo. */
+  stockAnterior: number | null
+  costoAnterior: number | null
+  costoNuevo: number | null
+}
+
+export interface FacturaCompra {
+  id: number
+  proveedorId: number
+  proveedor: string
+  numero: string
+  /** AAAA-MM-DD */
+  fecha: string
+  flete: number
+  otrosCostos: number
+  iva: number
+  reparto: 'valor' | 'cantidad'
+  ivaNoDescontable: boolean
+  observaciones: string
+  estado: EstadoFactura
+  subtotal: number
+  total: number
+  ordenId: number | null
+  creadaPor: string
+  confirmadaPor: string
+  confirmadaEn: string | null
+  anuladaPor: string
+  anuladaEn: string | null
+  motivoAnulacion: string
+  lineas: LineaFactura[]
+}
+
+export interface ResumenFactura {
+  id: number
+  proveedorId: number
+  proveedor: string
+  numero: string
+  fecha: string
+  estado: EstadoFactura
+  total: number
+  iva: number
+  lineas: number
+}
+
+/** Lo que manda la pantalla para guardar un borrador. */
+export interface DatosFactura {
+  id?: number
+  proveedorId: number
+  numero: string
+  fecha: string
+  flete: number
+  otrosCostos: number
+  iva: number
+  reparto: 'valor' | 'cantidad'
+  observaciones: string
+  lineas: { productoId: number; cantidad: number; subtotal: number }[]
+}
+
+/** Antes de confirmar: cómo quedará cada producto y qué precio se sugiere. */
+export interface VistaPreviaFactura {
+  ivaNoDescontable: boolean
+  lineas: {
+    productoId: number
+    producto: string
+    unidad: string
+    seVende: boolean
+    cantidad: number
+    costoUnitario: number
+    stockActual: number
+    costoActual: number
+    costoNuevo: number
+    margen: number
+    precioActual: number
+    precioSugerido: number
+  }[]
 }
 
 export type TipoInforme = 'ventas' | 'inventario' | 'masVendidos' | 'sinMovimiento' | 'vencimientos' | 'compras' | 'utilidad' | 'porUsuario'
