@@ -1,5 +1,6 @@
 // Datos de ejemplo de una perfumería. Solo se cargan si la base está vacía (sin empresas).
 import type Database from 'better-sqlite3'
+import { crearProductoDeInsumo, idTipo, idUnidad, prepararEmpresa } from './repositorios/inventario'
 
 const PERMISOS_TODOS = [
   'vender', 'ver_productos', 'editar_productos', 'compras', 'informes',
@@ -88,6 +89,7 @@ export function cargarDatosDeEjemplo(db: Database.Database): void {
     const conf = db.prepare('INSERT INTO configuracion (empresa_id, clave, valor) VALUES (1, ?, ?)')
     conf.run('tema', 'morado')
     conf.run('costo_ml_alcohol', '40')
+    prepararEmpresa(db, 1, true)
 
     const insRol = db.prepare('INSERT INTO roles (empresa_id, nombre) VALUES (1, ?)')
     const insPermiso = db.prepare('INSERT INTO permisos_rol (rol_id, permiso) VALUES (?, ?)')
@@ -112,18 +114,21 @@ export function cargarDatosDeEjemplo(db: Database.Database): void {
     }
 
     const insProd = db.prepare(`INSERT INTO productos
-      (empresa_id, categoria_id, nombre, codigo, codigo_barras, precio, costo, existencias, stock_minimo, lote, vence, proveedor_id)
-      VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      (empresa_id, categoria_id, nombre, codigo, codigo_barras, precio, costo, existencias, stock_minimo, lote, vence, proveedor_id, tipo_id, unidad_id)
+      VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    const terminado = idTipo(db, 1, 'terminado'), und = idUnidad(db, 1, 'und')
     const insMov = db.prepare(`INSERT INTO movimientos_inventario (empresa_id, usuario_id, tipo, producto_id, cantidad, nota)
       VALUES (1, 1, 'entrada', ?, ?, 'Inventario inicial')`)
     for (const [nombre, cat, codigo, barras, precio, costo, existencias, minimo, lote, vence] of PRODUCTOS) {
-      const id = insProd.run(catIds.get(cat), nombre, codigo, barras, precio, costo, existencias, minimo, lote, vence, provIds.get(cat) ?? null).lastInsertRowid
+      const id = insProd.run(catIds.get(cat), nombre, codigo, barras, precio, costo, existencias, minimo, lote, vence, provIds.get(cat) ?? null, terminado, und).lastInsertRowid
       if (existencias > 0) insMov.run(id, existencias)
     }
 
-    const insEs = db.prepare(`INSERT INTO esencias (empresa_id, nombre, familia, color, ml_en_bodega, capacidad_ml, costo_por_ml)
-      VALUES (1, ?, ?, ?, ?, ?, ?)`)
-    for (const e of ESENCIAS) insEs.run(...e)
+    // Cada esencia y cada frasco es también un producto: ahí viven su stock y su costo.
+    const insEs = db.prepare('INSERT INTO esencias (empresa_id, nombre, familia, color, capacidad_ml, producto_id) VALUES (1, ?, ?, ?, ?, ?)')
+    for (const [nombre, familia, color, ml, capacidad, costo] of ESENCIAS) {
+      insEs.run(nombre, familia, color, capacidad, crearProductoDeInsumo(db, 1, 1, { nombre, clave: 'esencia', costo, existencias: ml }))
+    }
 
     const pctIds = PORCENTAJES.map(([v, n]) =>
       db.prepare('INSERT INTO porcentajes (empresa_id, valor, nombre) VALUES (1, ?, ?)').run(v, n).lastInsertRowid)
@@ -131,8 +136,10 @@ export function cargarDatosDeEjemplo(db: Database.Database): void {
     const insPrecio = db.prepare('INSERT INTO precios_fragancia (tamano_id, porcentaje_id, precio) VALUES (?, ?, ?)')
     tamIds.forEach((t, ti) => pctIds.forEach((p, pi) => insPrecio.run(t, p, PRECIOS[ti][pi])))
 
-    const insFr = db.prepare('INSERT INTO frascos (empresa_id, nombre, forma, valor_extra, costo, stock) VALUES (1, ?, ?, ?, ?, ?)')
-    for (const f of FRASCOS) insFr.run(...f)
+    const insFr = db.prepare('INSERT INTO frascos (empresa_id, nombre, forma, valor_extra, producto_id) VALUES (1, ?, ?, ?, ?)')
+    for (const [nombre, forma, extra, costo, stock] of FRASCOS) {
+      insFr.run(nombre, forma, extra, crearProductoDeInsumo(db, 1, 1, { nombre, clave: 'envase', costo, existencias: stock }))
+    }
 
     // Empleados de ejemplo: la administración vende con el usuario inicial; los demás se enlazan al crear sus usuarios.
     const insEmp = db.prepare('INSERT INTO empleados (empresa_id, usuario_id, nombre, cargo, salario_mensual, comision_pct) VALUES (1, ?, ?, ?, ?, ?)')

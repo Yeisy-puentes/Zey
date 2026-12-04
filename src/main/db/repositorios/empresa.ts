@@ -5,6 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'fs'
 import { extname, join } from 'path'
 import type { DatosEmpresa, DatosNuevaEmpresa, Empresa, EmpresaInicio } from '@compartido/tipos'
 import { guardarConfiguracion, leerConfiguracion } from './configuracion'
+import { crearProductoDeInsumo, prepararEmpresa } from './inventario'
 
 const TIPOS_IMAGEN: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' }
 const MAXIMO_LOGO = 2 * 1024 * 1024
@@ -76,6 +77,7 @@ export function crearEmpresa(db: Database.Database, desde: number, usuarioId: nu
     const conf = db.prepare('INSERT INTO configuracion (empresa_id, clave, valor) VALUES (?, ?, ?)')
     conf.run(id, 'tema', leerConfiguracion(db, desde, 'tema') ?? 'morado')
     conf.run(id, 'costo_ml_alcohol', leerConfiguracion(db, desde, 'costo_ml_alcohol') ?? '40')
+    prepararEmpresa(db, id, d.copiarFragancias || /^perfum/i.test(d.tipo.trim()))
 
     let rolAdmin = 0
     for (const [rol, permisos] of ROLES_INICIALES) {
@@ -90,8 +92,18 @@ export function crearEmpresa(db: Database.Database, desde: number, usuarioId: nu
     }
     if (d.copiarFragancias) {
       // Esencias y frascos se copian sin existencias: el inventario de cada empresa es suyo.
-      db.prepare('INSERT INTO esencias (empresa_id, nombre, familia, color, ml_en_bodega, capacidad_ml, costo_por_ml) SELECT ?, nombre, familia, color, 0, capacidad_ml, costo_por_ml FROM esencias WHERE empresa_id = ? ORDER BY id').run(id, desde)
-      db.prepare('INSERT INTO frascos (empresa_id, nombre, forma, costo, valor_extra, stock) SELECT ?, nombre, forma, costo, valor_extra, 0 FROM frascos WHERE empresa_id = ? ORDER BY id').run(id, desde)
+      const esencias = db.prepare('SELECT e.nombre, e.familia, e.color, e.capacidad_ml AS capacidad, p.costo FROM esencias e JOIN productos p ON p.id = e.producto_id WHERE e.empresa_id = ? ORDER BY e.id')
+        .all(desde) as { nombre: string; familia: string | null; color: string | null; capacidad: number; costo: number }[]
+      for (const e of esencias) {
+        const productoId = crearProductoDeInsumo(db, id, usuarioId, { nombre: e.nombre, clave: 'esencia', costo: e.costo, existencias: 0 })
+        db.prepare('INSERT INTO esencias (empresa_id, nombre, familia, color, capacidad_ml, producto_id) VALUES (?, ?, ?, ?, ?, ?)').run(id, e.nombre, e.familia, e.color, e.capacidad, productoId)
+      }
+      const frascos = db.prepare('SELECT f.nombre, f.forma, f.valor_extra AS extra, p.costo FROM frascos f JOIN productos p ON p.id = f.producto_id WHERE f.empresa_id = ? ORDER BY f.id')
+        .all(desde) as { nombre: string; forma: string; extra: number; costo: number }[]
+      for (const f of frascos) {
+        const productoId = crearProductoDeInsumo(db, id, usuarioId, { nombre: f.nombre, clave: 'envase', costo: f.costo, existencias: 0 })
+        db.prepare('INSERT INTO frascos (empresa_id, nombre, forma, valor_extra, producto_id) VALUES (?, ?, ?, ?, ?)').run(id, f.nombre, f.forma, f.extra, productoId)
+      }
       const pct = new Map<number, number>()
       for (const p of db.prepare('SELECT id, valor, nombre FROM porcentajes WHERE empresa_id = ?').all(desde) as { id: number; valor: number; nombre: string }[]) {
         pct.set(p.id, Number(db.prepare('INSERT INTO porcentajes (empresa_id, valor, nombre) VALUES (?, ?, ?)').run(id, p.valor, p.nombre).lastInsertRowid))

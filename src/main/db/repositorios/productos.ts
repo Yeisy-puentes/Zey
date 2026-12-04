@@ -2,6 +2,7 @@
 import type Database from 'better-sqlite3'
 import type { Categoria, DatosMovimiento, DatosProducto, Movimiento, Producto } from '@compartido/tipos'
 import { aplicarMovimiento } from '@compartido/reglas/stock'
+import { SE_VENDE, idTipo, idUnidad } from './inventario'
 
 const SELECT_PRODUCTO = `
   SELECT p.id, p.categoria_id AS categoriaId, COALESCE(c.nombre, 'Sin categoría') AS categoria,
@@ -15,7 +16,8 @@ export function listarCategorias(db: Database.Database, empresaId: number): Cate
 }
 
 export function listarProductos(db: Database.Database, empresaId: number): Producto[] {
-  return db.prepare(`${SELECT_PRODUCTO} WHERE p.empresa_id = ? AND p.activo = 1 ORDER BY c.id, p.nombre`).all(empresaId) as Producto[]
+  // Por ahora Productos y Vender muestran solo lo que se vende; las pestañas por tipo llegan en la etapa de Productos.
+  return db.prepare(`${SELECT_PRODUCTO} WHERE p.empresa_id = ? AND p.activo = 1 AND ${SE_VENDE} ORDER BY c.id, p.nombre`).all(empresaId) as Producto[]
 }
 
 export function obtenerProducto(db: Database.Database, empresaId: number, id: number): Producto {
@@ -45,11 +47,11 @@ export function guardarProducto(db: Database.Database, empresaId: number, usuari
     return obtenerProducto(db, empresaId, d.id)
   }
   const id = db.transaction(() => {
-    const nuevo = Number(db.prepare(`INSERT INTO productos (categoria_id, nombre, codigo, codigo_barras, precio, costo, stock_minimo, lote, vence, proveedor_id, existencias, empresa_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(...valores, d.existencias, empresaId).lastInsertRowid)
+    const nuevo = Number(db.prepare(`INSERT INTO productos (categoria_id, nombre, codigo, codigo_barras, precio, costo, stock_minimo, lote, vence, proveedor_id, existencias, tipo_id, unidad_id, empresa_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(...valores, d.existencias, idTipo(db, empresaId, 'terminado'), idUnidad(db, empresaId, 'und'), empresaId).lastInsertRowid)
     if (d.existencias > 0) {
-      db.prepare(`INSERT INTO movimientos_inventario (empresa_id, usuario_id, tipo, producto_id, cantidad, nota)
-        VALUES (?, ?, 'entrada', ?, ?, 'Inventario inicial')`).run(empresaId, usuarioId, nuevo, d.existencias)
+      db.prepare(`INSERT INTO movimientos_inventario (empresa_id, usuario_id, tipo, producto_id, cantidad, costo_unitario, nota)
+        VALUES (?, ?, 'entrada', ?, ?, ?, 'Inventario inicial')`).run(empresaId, usuarioId, nuevo, d.existencias, d.costo)
     }
     return nuevo
   })()
@@ -75,8 +77,8 @@ export function registrarMovimiento(db: Database.Database, empresaId: number, us
     const cambio = nuevo - actual.existencias
     if (cambio === 0) throw new Error('La existencia ya es esa: no hay nada que ajustar.')
     db.prepare('UPDATE productos SET existencias = ? WHERE id = ?').run(nuevo, d.productoId)
-    db.prepare(`INSERT INTO movimientos_inventario (empresa_id, usuario_id, tipo, producto_id, cantidad, nota)
-      VALUES (?, ?, ?, ?, ?, ?)`).run(empresaId, usuarioId, d.tipo, d.productoId, cambio, d.nota?.trim() || null)
+    db.prepare(`INSERT INTO movimientos_inventario (empresa_id, usuario_id, tipo, producto_id, cantidad, costo_unitario, nota)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`).run(empresaId, usuarioId, d.tipo, d.productoId, cambio, actual.costo, d.nota?.trim() || null)
     return obtenerProducto(db, empresaId, d.productoId)
   })()
 }

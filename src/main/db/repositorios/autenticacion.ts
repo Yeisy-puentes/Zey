@@ -119,10 +119,11 @@ export function borrarDatosDeEjemplo(db: Database.Database, empresaId: number): 
   db.prepare('DELETE FROM movimientos_inventario WHERE empresa_id = ?').run(empresaId)
   db.prepare('DELETE FROM detalle_orden WHERE orden_id IN (SELECT id FROM ordenes_compra WHERE empresa_id = ?)').run(empresaId)
   db.prepare('DELETE FROM ordenes_compra WHERE empresa_id = ?').run(empresaId)
-  db.prepare('DELETE FROM productos WHERE empresa_id = ?').run(empresaId)
-  db.prepare('DELETE FROM proveedores WHERE empresa_id = ?').run(empresaId)
+  // Primero esencias y frascos: apuntan a su producto.
   db.prepare('DELETE FROM esencias WHERE empresa_id = ?').run(empresaId)
   db.prepare('DELETE FROM frascos WHERE empresa_id = ?').run(empresaId)
+  db.prepare('DELETE FROM productos WHERE empresa_id = ?').run(empresaId)
+  db.prepare('DELETE FROM proveedores WHERE empresa_id = ?').run(empresaId)
   db.prepare('DELETE FROM promociones WHERE empresa_id = ?').run(empresaId)
   db.prepare('DELETE FROM pagos_nomina WHERE empleado_id IN (SELECT id FROM empleados WHERE empresa_id = ?)').run(empresaId)
   db.prepare('DELETE FROM empleados WHERE empresa_id = ?').run(empresaId)

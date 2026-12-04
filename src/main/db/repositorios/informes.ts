@@ -4,6 +4,7 @@ import type { Informe, PeriodoInforme, PuntoInforme, TipoInforme } from '@compar
 import { MESES_TEXTO, aTextoSqlite, deTextoSqlite, indiceEnPeriodo, rangoPeriodo, variacion } from '@compartido/reglas/periodos'
 import { estadoStock } from '@compartido/reglas/stock'
 import { TITULOS } from '@compartido/informes'
+import { SE_VENDE } from './inventario'
 
 const TIPOS = Object.keys(TITULOS) as TipoInforme[]
 const PERIODOS: PeriodoInforme[] = ['hoy', 'semana', 'mes', 'ano']
@@ -94,16 +95,17 @@ export function calcularInforme(db: Database.Database, E: number, tipo: TipoInfo
   } else if (tipo === 'inventario') {
     comparable = false
     rango = 'Hoy, con el costo de cada producto'
-    const filas = db.prepare(`SELECT COALESCE(c.nombre, 'Sin categoría') AS etiqueta, SUM(p.existencias * p.costo) AS valor
-      FROM productos p LEFT JOIN categorias c ON c.id = p.categoria_id WHERE p.empresa_id = ? AND p.activo = 1
-      GROUP BY p.categoria_id ORDER BY valor DESC`).all(E) as PuntoInforme[]
-    const esencias = (db.prepare('SELECT COALESCE(SUM(ml_en_bodega * costo_por_ml), 0) AS v FROM esencias WHERE empresa_id = ?').get(E) as { v: number }).v
-    const frascos = (db.prepare('SELECT COALESCE(SUM(stock * costo), 0) AS v FROM frascos WHERE empresa_id = ?').get(E) as { v: number }).v
-    serie = [...filas, ...(esencias ? [{ etiqueta: 'Esencias', valor: esencias }] : []), ...(frascos ? [{ etiqueta: 'Frascos', valor: frascos }] : [])]
+    // Lo que se vende se agrupa por categoría; las esencias, envases e insumos sin categoría, por su tipo.
+    serie = db.prepare(`SELECT etiqueta, SUM(valor) AS valor FROM (
+        SELECT CASE WHEN p.categoria_id IS NULL AND COALESCE(t.se_vende, 1) = 0 THEN t.nombre ELSE COALESCE(c.nombre, 'Sin categoría') END AS etiqueta,
+          p.existencias * p.costo AS valor
+        FROM productos p LEFT JOIN categorias c ON c.id = p.categoria_id LEFT JOIN tipos_producto t ON t.id = p.tipo_id
+        WHERE p.empresa_id = ? AND p.activo = 1)
+      GROUP BY etiqueta HAVING SUM(valor) > 0 ORDER BY valor DESC`).all(E) as PuntoInforme[]
   } else if (tipo === 'sinMovimiento') {
     comparable = false
     const vendidos = new Set(lineas.map((l) => l.productoId).filter(Boolean))
-    const filas = db.prepare('SELECT id, nombre, existencias * costo AS valor FROM productos WHERE empresa_id = ? AND activo = 1 AND existencias > 0')
+    const filas = db.prepare(`SELECT p.id, p.nombre, p.existencias * p.costo AS valor FROM productos p WHERE p.empresa_id = ? AND p.activo = 1 AND p.existencias > 0 AND ${SE_VENDE}`)
       .all(E) as { id: number; nombre: string; valor: number }[]
     serie = filas.filter((f) => !vendidos.has(f.id)).sort((a, b) => b.valor - a.valor).slice(0, 10).map((f) => ({ etiqueta: f.nombre, valor: f.valor }))
   } else {
@@ -168,7 +170,7 @@ function frases(db: Database.Database, E: number, categorias: Informe['categoria
     ? { marca: '↑', color: '#2EE6A8', texto: `${top.nombre} es la categoría que más vende: ${top.porcentaje} % del total.` }
     : { marca: '·', color: '#4CC9F0', texto: 'Todavía no hay ventas en este período.' })
 
-  const productos = db.prepare('SELECT nombre, existencias, stock_minimo AS minimo, vence FROM productos WHERE empresa_id = ? AND activo = 1').all(E) as { nombre: string; existencias: number; minimo: number; vence: string | null }[]
+  const productos = db.prepare(`SELECT p.nombre, p.existencias, p.stock_minimo AS minimo, p.vence FROM productos p WHERE p.empresa_id = ? AND p.activo = 1 AND ${SE_VENDE}`).all(E) as { nombre: string; existencias: number; minimo: number; vence: string | null }[]
   const agotados = productos.filter((p) => p.existencias <= 0)
   const bajos = productos.filter((p) => ['critico', 'bajo'].includes(estadoStock(p.existencias, p.minimo)))
   if (agotados.length) {

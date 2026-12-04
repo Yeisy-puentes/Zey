@@ -175,8 +175,8 @@ export function registrarCanales(): void {
 
   // ── Fragancias ──
   canal('fragancias:obtener', ['preparar_fragancias', 'editar_productos', 'vender'], (c) => fragancias.obtenerFragancias(c.db, c.E))
-  canal('fragancias:guardarEsencia', 'editar_productos', (c, d: Omit<Esencia, 'id'> & { id?: number }) => fragancias.guardarEsencia(c.db, c.E, d))
-  canal('fragancias:guardarFrasco', 'editar_productos', (c, d: Omit<Frasco, 'id'> & { id?: number }) => fragancias.guardarFrasco(c.db, c.E, d))
+  canal('fragancias:guardarEsencia', 'editar_productos', (c, d: Omit<Esencia, 'id'> & { id?: number }) => fragancias.guardarEsencia(c.db, c.E, c.U, d))
+  canal('fragancias:guardarFrasco', 'editar_productos', (c, d: Omit<Frasco, 'id'> & { id?: number }) => fragancias.guardarFrasco(c.db, c.E, c.U, d))
   canal('fragancias:guardarPrecio', 'editar_productos', (c, t: number, p: number, precio: number) => fragancias.guardarPrecio(c.db, c.E, t, p, precio))
   canal('fragancias:agregarPorcentaje', 'editar_productos', (c, valor: number, nombre: string, precios: { tamanoId: number; precio: number }[]) => fragancias.agregarPorcentaje(c.db, c.E, valor, nombre, precios))
   canal('fragancias:agregarTamano', 'editar_productos', (c, ml: number, precios: { porcentajeId: number; precio: number }[]) => fragancias.agregarTamano(c.db, c.E, ml, precios))
