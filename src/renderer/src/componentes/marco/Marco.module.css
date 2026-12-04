@@ -35,6 +35,14 @@
 .drive:hover { opacity: 1; background: rgba(var(--ov), .14); }
 .driveOk { background: rgba(46, 230, 168, .14); color: var(--okt); }
 .driveError { background: rgba(255, 107, 107, .16); color: var(--badt); }
+.nuevoProducto {
+  width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 999px; border: 0;
+  background: #2EE6A8; color: #14112B; cursor: pointer; transition: transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s;
+  box-shadow: 0 8px 20px rgba(46, 230, 168, .35);
+}
+.nuevoProducto:hover { transform: rotate(90deg) scale(1.06); }
+.nuevoProducto:focus-visible { outline: 3px solid #FFB627; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .nuevoProducto:hover { transform: none; } }
 .nuevaVersion {
   height: 42px; padding: 0 14px; border-radius: 999px; background: #FFB627; color: #14112B; font-size: 13px; font-weight: 800;
   display: flex; align-items: center; text-decoration: none;

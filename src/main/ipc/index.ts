@@ -21,6 +21,7 @@ import * as auth from '../db/repositorios/autenticacion'
 import * as usuarios from '../db/repositorios/usuarios'
 import * as recuperacion from '../db/repositorios/recuperacion'
 import * as catalogo from '../db/repositorios/catalogo'
+import * as inventario from '../db/repositorios/inventario'
 import { resumenPanel } from '../db/repositorios/panel'
 import * as compras from '../db/repositorios/compras'
 import { calcularInforme } from '../db/repositorios/informes'
@@ -167,25 +168,45 @@ export function registrarCanales(): void {
   canal('promociones:crear', 'ajustes', (c, p: Omit<Promocion, 'id'>) => catalogo.crearPromocion(c.db, c.E, p))
   canal('promociones:quitar', 'ajustes', (c, id: number) => catalogo.quitarPromocion(c.db, c.E, id))
 
-  canal('productos:listar', ['ver_productos', 'vender', 'ajustes'], (c) => productos.listarProductos(c.db, c.E))
+  // ── Tipos de producto, unidades, márgenes y módulos ──
+  canal('tipos:listar', 'sesion', (c) => inventario.listarTipos(c.db, c.E))
+  canal('tipos:guardar', 'ajustes', (c, t: Parameters<typeof inventario.guardarTipo>[2]) => inventario.guardarTipo(c.db, c.E, t))
+  canal('tipos:quitar', 'ajustes', (c, id: number) => inventario.quitarTipo(c.db, c.E, id))
+  canal('unidades:listar', 'sesion', (c) => inventario.listarUnidades(c.db, c.E))
+  canal('unidades:guardar', 'ajustes', (c, u: Parameters<typeof inventario.guardarUnidad>[2]) => inventario.guardarUnidad(c.db, c.E, u))
+  canal('unidades:quitar', 'ajustes', (c, id: number) => inventario.quitarUnidad(c.db, c.E, id))
+  canal('margenes:leer', 'sesion', (c) => inventario.leerMargenes(c.db, c.E))
+  canal('margenes:guardar', 'ajustes', (c, m: Parameters<typeof inventario.guardarMargenes>[2]) => inventario.guardarMargenes(c.db, c.E, m))
+  canal('modulos:fragancias', 'ajustes', (c, encendido: boolean) => {
+    inventario.cambiarModuloFragancias(c.db, c.E, !!encendido)
+    // El menú y Vender cambian de inmediato.
+    const s = auth.cargarSesion(c.db, c.U, c.E)
+    fijarSesion(s)
+    return s
+  })
+
+  canal('productos:listar', ['ver_productos', 'vender', 'ajustes', 'compras'], (c, alcance?: 'venta' | 'todos') =>
+    productos.listarProductos(c.db, c.E, alcance === 'todos' ? 'todos' : 'venta'))
   canal('productos:guardar', ['editar_productos', 'ajustes'], (c, d: DatosProducto) => productos.guardarProducto(c.db, c.E, c.U, d))
   canal('productos:quitar', ['editar_productos', 'ajustes'], (c, id: number) => productos.quitarProducto(c.db, c.E, id))
   canal('productos:movimientos', ['ver_productos', 'editar_productos'], (c, id: number) => productos.listarMovimientos(c.db, c.E, id))
   canal('productos:movimiento', 'editar_productos', (c, d: DatosMovimiento) => productos.registrarMovimiento(c.db, c.E, c.U, d))
 
   // ── Fragancias ──
-  canal('fragancias:obtener', ['preparar_fragancias', 'editar_productos', 'vender'], (c) => fragancias.obtenerFragancias(c.db, c.E))
-  canal('fragancias:guardarEsencia', 'editar_productos', (c, d: Omit<Esencia, 'id'> & { id?: number }) => fragancias.guardarEsencia(c.db, c.E, c.U, d))
-  canal('fragancias:guardarFrasco', 'editar_productos', (c, d: Omit<Frasco, 'id'> & { id?: number }) => fragancias.guardarFrasco(c.db, c.E, c.U, d))
-  canal('fragancias:guardarPrecio', 'editar_productos', (c, t: number, p: number, precio: number) => fragancias.guardarPrecio(c.db, c.E, t, p, precio))
-  canal('fragancias:agregarPorcentaje', 'editar_productos', (c, valor: number, nombre: string, precios: { tamanoId: number; precio: number }[]) => fragancias.agregarPorcentaje(c.db, c.E, valor, nombre, precios))
-  canal('fragancias:agregarTamano', 'editar_productos', (c, ml: number, precios: { porcentajeId: number; precio: number }[]) => fragancias.agregarTamano(c.db, c.E, ml, precios))
+  // Solo con el módulo de Fragancias encendido en la empresa.
+  canal('fragancias:obtener', ['preparar_fragancias', 'editar_productos', 'vender'], (c) => { inventario.exigirFragancias(c.db, c.E); return fragancias.obtenerFragancias(c.db, c.E) })
+  canal('fragancias:guardarEsencia', 'editar_productos', (c, d: Omit<Esencia, 'id'> & { id?: number }) => { inventario.exigirFragancias(c.db, c.E); return fragancias.guardarEsencia(c.db, c.E, c.U, d) })
+  canal('fragancias:guardarFrasco', 'editar_productos', (c, d: Omit<Frasco, 'id'> & { id?: number }) => { inventario.exigirFragancias(c.db, c.E); return fragancias.guardarFrasco(c.db, c.E, c.U, d) })
+  canal('fragancias:guardarPrecio', 'editar_productos', (c, t: number, p: number, precio: number) => { inventario.exigirFragancias(c.db, c.E); return fragancias.guardarPrecio(c.db, c.E, t, p, precio) })
+  canal('fragancias:agregarPorcentaje', 'editar_productos', (c, valor: number, nombre: string, precios: { tamanoId: number; precio: number }[]) => { inventario.exigirFragancias(c.db, c.E); return fragancias.agregarPorcentaje(c.db, c.E, valor, nombre, precios) })
+  canal('fragancias:agregarTamano', 'editar_productos', (c, ml: number, precios: { porcentajeId: number; precio: number }[]) => { inventario.exigirFragancias(c.db, c.E); return fragancias.agregarTamano(c.db, c.E, ml, precios) })
 
   // ── Ventas ──
   canal('ventas:cobrar', 'vender', (c, d: DatosCobro) => {
     if (d.lineas.some((l) => l.tipo === 'fragancia') && !c.sesion.permisos.includes('preparar_fragancias')) {
       throw new Error('Tu rol no tiene permiso para preparar fragancias.')
     }
+    if (d.lineas.some((l) => l.tipo === 'fragancia')) inventario.exigirFragancias(c.db, c.E)
     return cobrarVenta(c.db, c.E, c.U, d)
   })
 

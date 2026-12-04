@@ -3,11 +3,13 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { SECCIONES, puedeVer } from '@compartido/permisos'
 import { useSesion } from '@/estado/sesion'
 import { useDrive } from '@/estado/drive'
+import { useProductoRapido } from '@/estado/productoRapido'
 import { useActualizacion } from '@/pantallas/Ajustes/Version'
 import { cuandoCopia } from '@compartido/reglas/copias'
 import { deTextoSqlite } from '@compartido/reglas/periodos'
 import logoMarca from '@/assets/logo-zey-marca.png'
 import estilos from './Marco.module.css'
+import Lista from '@/componentes/comunes/Lista'
 
 export function FondoAnimado(): JSX.Element {
   return (
@@ -48,8 +50,9 @@ export default function Marco(): JSX.Element {
   const actualizacion = useActualizacion()
   const permisos = sesion?.permisos ?? []
   // El menú solo muestra las secciones que el rol permite.
-  const secciones = SECCIONES.filter((s) => puedeVer(s.ruta, permisos))
+  const secciones = SECCIONES.filter((s) => puedeVer(s.ruta, permisos, sesion?.modulos))
   const inicial = (sesion?.usuario.nombre.trim()[0] ?? 'Z').toUpperCase()
+  const nuevoProducto = useProductoRapido()
 
   return (
     <div className={estilos.raiz}>
@@ -75,10 +78,15 @@ export default function Marco(): JSX.Element {
                 {actualizacion.estado === 'lista' ? 'Instalar versión nueva' : `Nueva versión ${actualizacion.nueva ?? ''}`}
               </Link>
             )}
+            {puede('editar_productos') && (
+              <button type="button" className={estilos.nuevoProducto} onClick={() => nuevoProducto()} title="Nuevo producto" aria-label="Crear un producto nuevo">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+              </button>
+            )}
             <IndicadorDrive />
             <label>
               <span className="solo-lector">Empresa activa</span>
-              <select className={estilos.empresa} value={sesion?.empresa.id ?? ''} disabled={(sesion?.empresas.length ?? 0) < 2}
+              <Lista className={estilos.empresa} value={sesion?.empresa.id ?? ''} disabled={(sesion?.empresas.length ?? 0) < 2}
                 onChange={async (e) => {
                   try {
                     await cambiarEmpresa(Number(e.target.value))
@@ -86,7 +94,7 @@ export default function Marco(): JSX.Element {
                   } catch { /* si perdió el acceso, sigue en la empresa actual */ }
                 }}>
                 {sesion?.empresas.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
-              </select>
+              </Lista>
             </label>
             <div className={estilos.usuario}>
               <span aria-hidden="true" className={estilos.inicial}>{inicial}</span>

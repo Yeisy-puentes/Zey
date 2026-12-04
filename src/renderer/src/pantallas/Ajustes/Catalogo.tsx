@@ -1,8 +1,11 @@
-// Ajustes · Catálogo: categorías, productos (alta rápida) y promociones, regalos y combos.
+// Ajustes · Catálogo: módulo de Fragancias, categorías y márgenes, tipos de producto, unidades,
+// productos (alta rápida) y promociones, regalos y combos.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { Categoria, Producto, Promocion, TipoPromocion } from '@compartido/tipos'
 import { formatoMiles, formatoPesos, leerEntero } from '@compartido/reglas/dinero'
 import { mensajeDe, pedir, zey } from '@/api'
+import { MargenesGanancia, ModuloFragancias, TiposDeProducto, Unidades } from './TiposYMargenes'
+import Lista from '@/componentes/comunes/Lista'
 
 const CAMPO = { height: 44, borderRadius: 12, border: '1px solid rgba(var(--ov),.16)', background: 'var(--card2)', color: 'var(--text)', padding: '0 12px', fontSize: 14, width: '100%' }
 const ETIQUETA = { display: 'flex', flexDirection: 'column' as const, gap: 6, fontSize: 12, fontWeight: 700, color: 'var(--muted)' }
@@ -88,6 +91,7 @@ export default function Catalogo(): JSX.Element {
 
   return (
     <div className="aparece" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <ModuloFragancias />
       <section className="tarjeta" style={{ padding: 22, gap: 12 }}>
         <div>
           <h2 className="grotesca" style={{ margin: 0, fontSize: 24 }}>Categorías</h2>
@@ -111,6 +115,10 @@ export default function Catalogo(): JSX.Element {
         </form>
         <Aviso m={avisoCat} />
       </section>
+
+      <MargenesGanancia key={categorias.length} />
+      <TiposDeProducto />
+      <Unidades />
 
       <section className="tarjeta" style={{ padding: 22, gap: 12 }}>
         <h2 className="grotesca" style={{ margin: 0, fontSize: 24 }}>Productos</h2>
@@ -137,9 +145,9 @@ export default function Catalogo(): JSX.Element {
         <form onSubmit={agregarProducto} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 8, alignItems: 'end', padding: 12, borderRadius: 16, background: 'rgba(var(--ov),.05)' }}>
           <label style={ETIQUETA}>Nombre<input value={np.nombre} onChange={(e) => setNp({ ...np, nombre: e.target.value })} placeholder="Lámpara aromática" style={CAMPO} /></label>
           <label style={ETIQUETA}>Categoría
-            <select value={np.categoriaId} onChange={(e) => setNp({ ...np, categoriaId: e.target.value })} style={{ ...CAMPO, padding: '0 10px' }}>
+            <Lista value={np.categoriaId} onChange={(e) => setNp({ ...np, categoriaId: e.target.value })} style={{ ...CAMPO, padding: '0 10px' }}>
               {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-            </select>
+            </Lista>
           </label>
           <label style={ETIQUETA}>Precio<input inputMode="numeric" value={np.precio} onChange={(e) => setNp({ ...np, precio: dinero(e.target.value) })} placeholder="45.000" style={CAMPO} /></label>
           <label style={ETIQUETA}>Existencias<input type="number" min={0} step={1} value={np.existencias} onChange={(e) => setNp({ ...np, existencias: e.target.value })} placeholder="10" style={CAMPO} /></label>
@@ -165,9 +173,9 @@ export default function Catalogo(): JSX.Element {
         </div>
         <form onSubmit={agregarPromo} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 8, alignItems: 'end', padding: 12, borderRadius: 16, background: 'rgba(var(--ov),.05)' }}>
           <label style={ETIQUETA}>Tipo
-            <select value={npr.tipo} onChange={(e) => setNpr({ ...npr, tipo: e.target.value as TipoPromocion })} style={{ ...CAMPO, padding: '0 10px' }}>
+            <Lista value={npr.tipo} onChange={(e) => setNpr({ ...npr, tipo: e.target.value as TipoPromocion })} style={{ ...CAMPO, padding: '0 10px' }}>
               <option>Promoción</option><option>Regalo</option><option>Combo</option>
-            </select>
+            </Lista>
           </label>
           <label style={ETIQUETA}>Nombre<input value={npr.nombre} onChange={(e) => setNpr({ ...npr, nombre: e.target.value })} placeholder="Día de la madre" style={CAMPO} /></label>
           <label style={ETIQUETA}>Qué incluye<input value={npr.incluye} onChange={(e) => setNpr({ ...npr, incluye: e.target.value })} placeholder="Perfume 50 ml + crema" style={CAMPO} /></label>

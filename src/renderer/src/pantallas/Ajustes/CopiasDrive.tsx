@@ -8,6 +8,7 @@ import { mensajeDe, pedir, zey } from '@/api'
 import { useDrive } from '@/estado/drive'
 import { cascada } from '@/utilidades'
 import Dialogo from '@/componentes/comunes/Dialogo'
+import Lista from '@/componentes/comunes/Lista'
 
 const SELECT = { height: 48, borderRadius: 14, border: '1px solid rgba(var(--ov),.16)', background: 'var(--card2)', color: 'var(--text)', padding: '0 12px', fontSize: 14 }
 
@@ -136,19 +137,19 @@ export default function CopiasDrive(): JSX.Element {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12 }}>
         <label className="etiqueta-campo">Frecuencia de copia
-          <select value={estado.frecuencia} onChange={(e) => opcion('drive_frecuencia', e.target.value)} style={SELECT}>
+          <Lista value={estado.frecuencia} onChange={(e) => opcion('drive_frecuencia', e.target.value)} style={SELECT}>
             {FRECUENCIAS.map((f) => <option key={f.valor} value={f.valor}>{f.nombre}</option>)}
-          </select>
+          </Lista>
         </label>
         <label className="etiqueta-campo">Qué se sube
-          <select value={estado.contenido} onChange={(e) => opcion('drive_contenido', e.target.value)} style={SELECT}>
+          <Lista value={estado.contenido} onChange={(e) => opcion('drive_contenido', e.target.value)} style={SELECT}>
             {CONTENIDOS.map((f) => <option key={f.valor} value={f.valor}>{f.nombre}</option>)}
-          </select>
+          </Lista>
         </label>
         <label className="etiqueta-campo">Guardar copias de
-          <select value={estado.retencion} onChange={(e) => opcion('drive_retencion', e.target.value)} style={SELECT}>
+          <Lista value={estado.retencion} onChange={(e) => opcion('drive_retencion', e.target.value)} style={SELECT}>
             {RETENCIONES.map((f) => <option key={f.valor} value={f.valor}>{f.nombre}</option>)}
-          </select>
+          </Lista>
         </label>
       </div>
       <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>

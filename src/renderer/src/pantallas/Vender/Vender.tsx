@@ -13,12 +13,15 @@ import PrepararFragancia from './PrepararFragancia'
 import Bandeja from './Bandeja'
 import DialogoVentaLista from './DialogoVentaLista'
 import VentasDeHoy from './VentasDeHoy'
+import { EVENTO_PRODUCTO_GUARDADO } from '@/estado/productoRapido'
 import estilos from './Vender.module.css'
 
 export default function Vender(): JSX.Element {
   const bandeja = useBandeja()
-  const { puede } = useSesion()
-  const puedePreparar = puede('preparar_fragancias')
+  const { puede, sesion } = useSesion()
+  // "Preparar fragancia" solo aparece si el módulo está encendido en la empresa y el rol lo permite.
+  const conFragancias = !!sesion?.modulos.fragancias
+  const puedePreparar = conFragancias && puede('preparar_fragancias')
   const [productos, setProductos] = useState<Producto[]>([])
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [fragancias, setFragancias] = useState<ConfiguracionFragancias | null>(null)
@@ -35,7 +38,8 @@ export default function Vender(): JSX.Element {
 
   const cargar = useCallback(async () => {
     try {
-      const [p, c, f] = await Promise.all([pedir(zey.productos.listar()), pedir(zey.categorias.listar()), pedir(zey.fragancias.obtener())])
+      const [p, c, f] = await Promise.all([pedir(zey.productos.listar()), pedir(zey.categorias.listar()),
+        conFragancias ? pedir(zey.fragancias.obtener()) : Promise.resolve(null)])
       setProductos(p)
       setCategorias(c)
       setFragancias(f)
@@ -43,9 +47,15 @@ export default function Vender(): JSX.Element {
     } catch (e) {
       setError(mensajeDe(e))
     }
-  }, [])
+  }, [conFragancias])
 
   useEffect(() => { cargar() }, [cargar])
+  useEffect(() => {
+    const recargar = (): void => { cargar() }
+    window.addEventListener(EVENTO_PRODUCTO_GUARDADO, recargar)
+    return () => window.removeEventListener(EVENTO_PRODUCTO_GUARDADO, recargar)
+  }, [cargar])
+  useEffect(() => { if (!puedePreparar) setPestana(0) }, [puedePreparar])
   useEffect(() => { pedir(zey.empresa.datos()).then(setEmpresa).catch(() => setEmpresa(null)) }, [])
   useEffect(() => { if (pestana === 0) buscador.current?.focus() }, [pestana])
 

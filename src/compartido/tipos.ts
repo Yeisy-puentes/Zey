@@ -3,7 +3,9 @@
 
 export type FormaFrasco = 'clasico' | 'atomizador' | 'facetado' | 'lujo' | 'redondo'
 export type MedioPago = 'Efectivo' | 'Tarjeta' | 'Nequi'
-export type TipoMovimiento = 'venta' | 'entrada' | 'salida' | 'ajuste' | 'devolucion'
+export type TipoMovimiento = 'venta' | 'entrada' | 'salida' | 'ajuste' | 'devolucion' | 'compra' | 'anulacion_compra' | 'regalo'
+/** Movimientos que se registran a mano desde Productos. */
+export type TipoMovimientoManual = 'entrada' | 'salida' | 'ajuste' | 'devolucion'
 export type NombreTema = 'morado' | 'electrico' | 'oceano' | 'energia' | 'claro'
 
 export interface Empresa {
@@ -15,6 +17,37 @@ export interface Categoria {
   id: number
   nombre: string
   color: string
+  /** Margen de ganancia (%) de la categoría; null = usa el margen general. */
+  margen?: number | null
+}
+
+/** Tipo de producto configurable por empresa (Productos terminados, Esencias, Envases…). */
+export interface TipoProducto {
+  id: number
+  nombre: string
+  /** Clave del sistema ('terminado', 'esencia', 'envase', 'insumo') o null si lo creó la empresa. */
+  clave: string | null
+  unidadId: number | null
+  /** true = se vende directo y llena los estantes del Panel. */
+  seVende: boolean
+  activo: boolean
+  /** Productos activos de este tipo. */
+  productos: number
+}
+
+/** Unidad de medida configurable por empresa. */
+export interface Unidad {
+  id: number
+  nombre: string
+  abreviatura: string
+  clave: string | null
+  activo: boolean
+  productos: number
+}
+
+export interface Margenes {
+  general: number
+  categorias: { id: number; nombre: string; color: string; margen: number | null }[]
 }
 
 export interface Producto {
@@ -33,6 +66,20 @@ export interface Producto {
   /** Mes de vencimiento en formato AAAA-MM, o vacío si no vence. */
   vence: string
   proveedorId: number | null
+  tipoId: number | null
+  tipo: string
+  tipoClave: string | null
+  seVende: boolean
+  unidadId: number | null
+  /** Abreviatura de la unidad (und, ml…). */
+  unidad: string
+  /** Margen propio del producto; null = usa el de su categoría o el general. */
+  margen: number | null
+  /** Margen que se aplica de verdad (propio, de la categoría o general). */
+  margenEfectivo: number
+  /** Si el producto respalda una esencia o un frasco de Fragancias. */
+  esenciaId: number | null
+  frascoId: number | null
 }
 
 /** Datos para crear (sin id) o editar (con id) un producto. */
@@ -49,6 +96,10 @@ export interface DatosProducto {
   lote: string
   vence: string
   proveedorId: number | null
+  /** Sin tipo ni unidad: producto terminado, por unidad. */
+  tipoId?: number | null
+  unidadId?: number | null
+  margen?: number | null
 }
 
 export interface Movimiento {
@@ -58,11 +109,15 @@ export interface Movimiento {
   nota: string
   usuario: string
   fecha: string
+  /** Costo unitario en el momento del movimiento (null en movimientos antiguos). */
+  costoUnitario: number | null
+  /** Existencia que quedó después de este movimiento. */
+  saldo: number
 }
 
 export interface DatosMovimiento {
   productoId: number
-  tipo: Exclude<TipoMovimiento, 'venta'>
+  tipo: TipoMovimientoManual
   /** En entrada, salida y devolución: unidades. En ajuste: la existencia real contada. */
   cantidad: number
   nota?: string
@@ -136,6 +191,8 @@ export interface Sesion {
   permisos: string[]
   /** Empresas a las que esta persona puede entrar (para el selector del encabezado). */
   empresas: { id: number; nombre: string }[]
+  /** Módulos opcionales encendidos en esta empresa. */
+  modulos: { fragancias: boolean }
 }
 
 export interface EstadoInicio {

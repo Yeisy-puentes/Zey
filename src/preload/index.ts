@@ -4,7 +4,7 @@ import type {
   Categoria, ConfiguracionFragancias, DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario,
   Esencia, EstadoInicio, Frasco, Informe, Movimiento, OrdenCompra, PeriodoInforme, Producto, Promocion, Proveedor, Respuesta, ResultadoCobro,
   ResumenPanel, Rol, Sesion, SugerenciaPedido, TipoInforme, Usuario, EstadoDrive, CopiaDrive, ProgresoCopia, EstadoActualizacion,
-  Empleado, Nomina, PagoNomina, DatosNuevaEmpresa, UsuarioDisponible, VentaDetalle
+  Empleado, Nomina, PagoNomina, DatosNuevaEmpresa, UsuarioDisponible, VentaDetalle, TipoProducto, Unidad, Margenes
 } from '../compartido/tipos'
 import type { PeriodoNomina } from '../compartido/reglas/nomina'
 
@@ -60,8 +60,26 @@ const api = {
     crear: (p: Omit<Promocion, 'id'>) => pedir<Promocion>('promociones:crear', p),
     quitar: (id: number) => pedir<void>('promociones:quitar', id)
   },
+  tipos: {
+    listar: () => pedir<TipoProducto[]>('tipos:listar'),
+    guardar: (t: { id?: number; nombre: string; unidadId: number | null; seVende: boolean; activo: boolean }) => pedir<TipoProducto>('tipos:guardar', t),
+    quitar: (id: number) => pedir<void>('tipos:quitar', id)
+  },
+  unidades: {
+    listar: () => pedir<Unidad[]>('unidades:listar'),
+    guardar: (u: { id?: number; nombre: string; abreviatura: string; activo: boolean }) => pedir<Unidad>('unidades:guardar', u),
+    quitar: (id: number) => pedir<void>('unidades:quitar', id)
+  },
+  margenes: {
+    leer: () => pedir<Margenes>('margenes:leer'),
+    guardar: (m: { general: number; categorias: { id: number; margen: number | null }[] }) => pedir<Margenes>('margenes:guardar', m)
+  },
+  modulos: {
+    fragancias: (encendido: boolean) => pedir<Sesion>('modulos:fragancias', encendido)
+  },
   productos: {
-    listar: () => pedir<Producto[]>('productos:listar'),
+    /** 'venta' (por defecto): lo que se vende. 'todos': el catálogo completo. */
+    listar: (alcance: 'venta' | 'todos' = 'venta') => pedir<Producto[]>('productos:listar', alcance),
     guardar: (d: DatosProducto) => pedir<Producto>('productos:guardar', d),
     quitar: (id: number) => pedir<void>('productos:quitar', id),
     movimientos: (id: number) => pedir<Movimiento[]>('productos:movimientos', id),

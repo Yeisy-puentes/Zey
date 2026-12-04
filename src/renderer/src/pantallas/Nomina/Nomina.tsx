@@ -8,6 +8,7 @@ import { mensajeDe, pedir, zey } from '@/api'
 import { cascada, formatoFecha } from '@/utilidades'
 import DialogoEmpleado from './DialogoEmpleado'
 import ValoresAno from './ValoresAno'
+import Lista from '@/componentes/comunes/Lista'
 
 const COLORES = ['#2EE6A8', '#4CC9F0', '#F15BB5', '#FFB627', '#9B5DE5', '#FF6B6B']
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
@@ -168,10 +169,10 @@ export default function Nomina(): JSX.Element {
                   <div style={{ display: 'flex', gap: 8 }}>
                     <label style={{ flex: 1 }}>
                       <span className="solo-lector">Medio de pago para {e.nombre}</span>
-                      <select value={medios[e.id] ?? 'Transferencia'} onChange={(ev) => setMedios({ ...medios, [e.id]: ev.target.value })}
+                      <Lista value={medios[e.id] ?? 'Transferencia'} onChange={(ev) => setMedios({ ...medios, [e.id]: ev.target.value })}
                         style={{ width: '100%', height: 46, borderRadius: 12, border: '1px solid rgba(var(--ov),.16)', background: 'var(--card2)', color: 'var(--text)', padding: '0 10px', fontSize: 14 }}>
                         {MEDIOS.map((m) => <option key={m}>{m}</option>)}
-                      </select>
+                      </Lista>
                     </label>
                     <button type="button" onClick={() => pagar(f)} disabled={esFuturo}
                       style={{ flex: 1, height: 46, borderRadius: 12, border: 0, background: 'var(--accent)', color: '#FFFFFF', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}>Registrar pago</button>

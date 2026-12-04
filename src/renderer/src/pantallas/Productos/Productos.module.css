@@ -2,6 +2,22 @@
 .cabecera { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
 .acciones { display: flex; gap: 10px; flex-wrap: wrap; }
 
+.pestanas {
+  display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 999px; align-self: flex-start;
+  background: rgba(var(--ov), .07); border: 1px solid rgba(var(--ov), .1);
+}
+.pestana, .pestanaActiva {
+  height: 44px; padding: 0 8px 0 18px; border-radius: 999px; border: 0; display: inline-flex; align-items: center; gap: 10px;
+  font-size: 15px; font-weight: 700; cursor: pointer; transition: background .25s, color .25s, transform .2s;
+}
+.pestana { background: transparent; color: var(--text); }
+.pestanaActiva { background: #FFB627; color: #14112B; font-weight: 800; animation: pop .3s cubic-bezier(.2,.8,.2,1) both; }
+.cuenta {
+  min-width: 28px; height: 28px; padding: 0 8px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; background: rgba(var(--ov), .1);
+}
+.pestanaActiva .cuenta { background: rgba(20, 17, 43, .14); }
+
 .filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .buscador {
   flex: 1 1 260px; display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 18px; border-radius: 999px;

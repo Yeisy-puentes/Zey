@@ -37,8 +37,11 @@ function baseVersion7ConDatos(): Database.Database {
   return db
 }
 
+/** Aplica la 008 y las que siguen (como lo hace la app al abrir), cada una en su transacción. */
 function aplicar008(db: Database.Database): void {
-  db.transaction(() => { db.exec(readFileSync(join(CARPETA, archivos[7]), 'utf8')); db.pragma('user_version = 8') })()
+  for (let i = 7; i < archivos.length; i++) {
+    db.transaction(() => { db.exec(readFileSync(join(CARPETA, archivos[i]), 'utf8')); db.pragma(`user_version = ${i + 1}`) })()
+  }
 }
 
 describe('migración 008 · catálogo único', () => {
@@ -99,5 +102,15 @@ describe('migración 008 · catálogo único', () => {
     expect(() => aplicar008(db)).toThrow()
     expect(db.pragma('user_version', { simple: true })).toBe(7)
     expect((db.prepare('SELECT ml_en_bodega FROM esencias WHERE id = 1').get() as { ml_en_bodega: number }).ml_en_bodega).toBe(640)
+  })
+})
+
+describe('registro de migraciones', () => {
+  it('cada archivo .sql de la carpeta está en la lista que aplica la app, en orden', () => {
+    const conexion = readFileSync(join(__dirname, '..', 'src', 'main', 'db', 'conexion.ts'), 'utf8')
+    const importados = [...conexion.matchAll(/from '\.\/migraciones\/([^']+)\.sql\?raw'/g)].map((m) => `${m[1]}.sql`)
+    expect(importados).toEqual(archivos)
+    const lista = conexion.match(/MIGRACIONES = \[([^\]]+)\]/)![1].split(',').map((x) => x.trim())
+    expect(lista).toHaveLength(archivos.length)
   })
 })

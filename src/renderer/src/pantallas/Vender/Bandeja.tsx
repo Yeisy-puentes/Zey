@@ -5,6 +5,7 @@ import { formatoPesos } from '@compartido/reglas/dinero'
 import { mensajeDe, pedir, zey } from '@/api'
 import { useBandeja } from '@/estado/bandeja'
 import estilos from './Vender.module.css'
+import Lista from '@/componentes/comunes/Lista'
 
 const MEDIOS: MedioPago[] = ['Efectivo', 'Tarjeta', 'Nequi']
 
@@ -55,9 +56,9 @@ export default function Bandeja({ productos, fragancias, onCobrado }: Props): JS
         <h2 className="grotesca" style={{ margin: 0, fontSize: 26 }}>Bandeja</h2>
         <label>
           <span className="solo-lector">Cliente</span>
-          <select style={{ height: 40, borderRadius: 999, border: '1px solid rgba(var(--ov),.16)', background: 'rgba(var(--ov),.07)', color: 'var(--text)', padding: '0 12px', fontSize: 14 }}>
+          <Lista value="Cliente general" style={{ height: 40, borderRadius: 999, border: '1px solid rgba(var(--ov),.16)', background: 'rgba(var(--ov),.07)', color: 'var(--text)', padding: '0 12px', fontSize: 14 }}>
             <option>Cliente general</option>
-          </select>
+          </Lista>
         </label>
       </div>
 

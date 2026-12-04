@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { mensajeDe, pedir, zey } from '@/api'
 import Dialogo from '@/componentes/comunes/Dialogo'
+import Lista from '@/componentes/comunes/Lista'
 
 const TIPOS = ['Perfumería', 'Ferretería', 'Tienda', 'Droguería', 'Otra']
 
@@ -44,9 +45,9 @@ export default function DialogoNuevaEmpresa({ abierto, actual, onCerrar, onCread
         <p style={{ margin: 0, fontSize: 14, color: 'var(--muted)' }}>Tendrá sus propios productos, ventas, usuarios y tema. Tú quedas con el rol de Administrador.</p>
         <label className="etiqueta-campo">Nombre<input className="campo" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej. Tienda Norte" autoFocus aria-invalid={!!error && !nombre.trim()} /></label>
         <label className="etiqueta-campo">Tipo de negocio
-          <select className="campo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+          <Lista className="campo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
             {TIPOS.map((t) => <option key={t}>{t}</option>)}
-          </select>
+          </Lista>
         </label>
         <label style={caja}>
           <input type="checkbox" checked={categorias} onChange={() => setCategorias(!categorias)} style={{ width: 20, height: 20, accentColor: '#2EE6A8', marginTop: 1 }} />

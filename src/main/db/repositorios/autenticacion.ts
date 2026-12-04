@@ -5,6 +5,7 @@ import { PERMISOS, esPermiso } from '@compartido/permisos'
 import { cifrarClave, tieneClave, verificarClave } from '../../clave'
 import { obtenerSesion } from '../../sesion'
 import { guardarConfiguracion, leerConfiguracion } from './configuracion'
+import { moduloFragancias } from './inventario'
 import { listarEmpresasInicio } from './empresa'
 
 const TEMAS: NombreTema[] = ['morado', 'electrico', 'oceano', 'energia', 'claro']
@@ -37,7 +38,8 @@ export function cargarSesion(db: Database.Database, usuarioId: number, empresaId
     empresa: { id: u.empresaId, nombre: u.empresa },
     rol: u.rol,
     permisos,
-    empresas: empresasDe(db, usuarioId)
+    empresas: empresasDe(db, usuarioId),
+    modulos: { fragancias: moduloFragancias(db, u.empresaId) }
   }
 }
 

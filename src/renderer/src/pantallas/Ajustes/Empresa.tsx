@@ -5,6 +5,7 @@ import { mensajeDe, pedir, zey } from '@/api'
 import { useSesion } from '@/estado/sesion'
 import { useNavigate } from 'react-router-dom'
 import DialogoNuevaEmpresa from './DialogoNuevaEmpresa'
+import Lista from '@/componentes/comunes/Lista'
 
 const CAMPO = { height: 48, borderRadius: 14, border: '1px solid rgba(var(--ov),.16)', background: 'var(--card2)', padding: '0 12px', fontSize: 15, color: 'var(--text)', width: '100%' }
 const COLORES = ['#FFB627', '#4CC9F0', '#F15BB5', '#2EE6A8']
@@ -76,9 +77,9 @@ export default function Empresa(): JSX.Element {
       <label className="etiqueta-campo">Teléfono / WhatsApp<input value={d.telefono} onChange={poner('telefono')} inputMode="tel" placeholder="300 123 4567" style={CAMPO} /></label>
       <label className="etiqueta-campo">Mensaje al pie del recibo<input value={d.mensajeRecibo} onChange={poner('mensajeRecibo')} placeholder="¡Gracias por tu compra!" style={CAMPO} /></label>
       <label className="etiqueta-campo">Impresora de recibos
-        <select value={d.impresora} onChange={poner('impresora')} style={CAMPO}>
+        <Lista value={d.impresora} onChange={poner('impresora')} style={CAMPO}>
           <option>Térmica 80 mm</option><option>Térmica 58 mm</option><option>Carta</option>
-        </select>
+        </Lista>
       </label>
 
       <div style={{ gridColumn: '1/-1', padding: 16, borderRadius: 18, border: '1px solid rgba(var(--ov),.12)', display: 'flex', alignItems: 'center', gap: 14 }}>

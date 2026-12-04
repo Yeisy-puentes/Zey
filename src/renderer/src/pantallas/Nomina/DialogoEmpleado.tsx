@@ -4,6 +4,7 @@ import type { Empleado } from '@compartido/tipos'
 import { formatoMiles, leerEntero } from '@compartido/reglas/dinero'
 import { mensajeDe, pedir, zey } from '@/api'
 import Dialogo from '@/componentes/comunes/Dialogo'
+import Lista from '@/componentes/comunes/Lista'
 
 interface Props {
   abierto: boolean
@@ -67,10 +68,10 @@ export default function DialogoEmpleado({ abierto, empleado, onCerrar, onGuardad
           <label className="etiqueta-campo">Comisión por ventas (%)<input className="campo" inputMode="decimal" value={comision} onChange={(e) => setComision(e.target.value)} placeholder="3" /></label>
         </div>
         <label className="etiqueta-campo">Usuario de Zey con el que vende
-          <select className="campo" value={usuarioId} onChange={(e) => setUsuarioId(e.target.value)}>
+          <Lista className="campo" value={usuarioId} onChange={(e) => setUsuarioId(e.target.value)}>
             <option value="">No vende en Zey</option>
             {usuarios.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
-          </select>
+          </Lista>
         </label>
         <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>Las comisiones se calculan con las ventas que ese usuario registra en Vender.</p>
         {error && <div role="alert" className="aviso-error">{error}</div>}

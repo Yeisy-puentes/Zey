@@ -35,7 +35,7 @@ export function resumenPanel(db: Database.Database, empresaId: number): ResumenP
     FROM movimientos_inventario m
     LEFT JOIN productos p ON p.id = m.producto_id LEFT JOIN esencias e ON e.id = m.esencia_id LEFT JOIN frascos f ON f.id = m.frasco_id
     WHERE m.empresa_id = ? ORDER BY m.id DESC LIMIT 6`).all(empresaId) as { id: number; tipo: TipoMovimiento; cantidad: number; fecha: string; nota: string; producto: string | null; esencia: string | null; frasco: string | null }[]
-  const NOMBRE: Record<TipoMovimiento, string> = { venta: 'Venta', entrada: 'Entrada', salida: 'Salida', ajuste: 'Ajuste', devolucion: 'Devolución' }
+  const NOMBRE: Record<TipoMovimiento, string> = { venta: 'Venta', entrada: 'Entrada', salida: 'Salida', ajuste: 'Ajuste', devolucion: 'Devolución', compra: 'Compra', anulacion_compra: 'Compra anulada', regalo: 'Regalo' }
   const movimientos: MovimientoReciente[] = filas.map((m) => {
     const n = Math.abs(m.cantidad)
     const que = m.esencia ? `ml de ${m.esencia}` : m.frasco ? `frasco ${m.frasco.toLowerCase()}` : m.producto ?? 'artículo'

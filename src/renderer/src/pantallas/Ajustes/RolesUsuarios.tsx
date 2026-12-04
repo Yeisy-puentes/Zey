@@ -6,6 +6,7 @@ import { mensajeDe, pedir, zey } from '@/api'
 import { useSesion } from '@/estado/sesion'
 import Dialogo from '@/componentes/comunes/Dialogo'
 import { DialogoCodigoNuevo } from '@/componentes/comunes/CodigoRecuperacion'
+import Lista from '@/componentes/comunes/Lista'
 
 const RC = ['#2EE6A8', '#4CC9F0', '#FFB627', '#F15BB5', '#9B5DE5', '#FF6B6B']
 const CAMPO = { height: 46, borderRadius: 12, border: '1px solid rgba(var(--ov),.16)', background: 'var(--card)', color: 'var(--text)', padding: '0 12px', fontSize: 15, width: '100%' }
@@ -109,10 +110,10 @@ export default function RolesUsuarios(): JSX.Element {
                 <div style={{ fontSize: 12, color: 'var(--muted)' }}>{u.usuario}{u.activo ? '' : ' · desactivado'}</div>
               </div>
               <label><span className="solo-lector">Rol de {u.nombre}</span>
-                <select value={u.rolId} onChange={(e) => accion(() => pedir(zey.usuarios.cambiarRol(u.id, Number(e.target.value))), `${u.nombre} ahora tiene otro rol.`)}
+                <Lista value={u.rolId} onChange={(e) => accion(() => pedir(zey.usuarios.cambiarRol(u.id, Number(e.target.value))), `${u.nombre} ahora tiene otro rol.`)}
                   style={{ height: 42, borderRadius: 12, border: '1px solid rgba(var(--ov),.16)', background: 'var(--card2)', color: 'var(--text)', padding: '0 10px', fontSize: 14 }}>
                   {roles.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
-                </select>
+                </Lista>
               </label>
               <button type="button" onClick={() => setDialogo({ tipo: 'clave', usuario: u })} className="boton boton-borde" style={{ height: 42, fontSize: 13 }}>Contraseña</button>
               {!yo && (
@@ -204,14 +205,14 @@ function DialogoUsuario({ estado, roles, onCerrar, onListo }: {
         {estado?.tipo === 'nuevo' && existente && (
           <>
             <label className="etiqueta-campo">Persona
-              <select value={personaId} onChange={(e) => setPersonaId(e.target.value)} style={CAMPO}>
+              <Lista value={personaId} onChange={(e) => setPersonaId(e.target.value)} style={CAMPO}>
                 {disponibles.map((u) => <option key={u.id} value={u.id}>{u.nombre} ({u.usuario}) · {u.empresas}</option>)}
-              </select>
+              </Lista>
             </label>
             <label className="etiqueta-campo">Rol en esta empresa
-              <select value={rolId} onChange={(e) => setRolId(e.target.value)} style={CAMPO}>
+              <Lista value={rolId} onChange={(e) => setRolId(e.target.value)} style={CAMPO}>
                 {roles.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
-              </select>
+              </Lista>
             </label>
           </>
         )}
@@ -220,9 +221,9 @@ function DialogoUsuario({ estado, roles, onCerrar, onListo }: {
             <label className="etiqueta-campo">Nombre<input value={nombre} onChange={(e) => setNombre(e.target.value)} style={CAMPO} autoFocus /></label>
             <label className="etiqueta-campo">Usuario<input value={usuario} onChange={(e) => setUsuario(e.target.value)} placeholder="nombre.apellido" autoComplete="off" style={CAMPO} /></label>
             <label className="etiqueta-campo">Rol
-              <select value={rolId} onChange={(e) => setRolId(e.target.value)} style={CAMPO}>
+              <Lista value={rolId} onChange={(e) => setRolId(e.target.value)} style={CAMPO}>
                 {roles.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
-              </select>
+              </Lista>
             </label>
           </>
         )}
