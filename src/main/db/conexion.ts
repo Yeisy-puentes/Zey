@@ -13,10 +13,11 @@ import migracion007 from './migraciones/007_recuperacion.sql?raw'
 import migracion008 from './migraciones/008_catalogo_unico.sql?raw'
 import migracion009 from './migraciones/009_margenes_y_kardex.sql?raw'
 import migracion010 from './migraciones/010_facturas_compra.sql?raw'
+import migracion011 from './migraciones/011_combos.sql?raw'
 import { cargarDatosDeEjemplo } from './datos-ejemplo'
 
 /** En orden. La versión de la base (PRAGMA user_version) es cuántas se han aplicado. */
-export const MIGRACIONES = [migracion001, migracion002, migracion003, migracion004, migracion005, migracion006, migracion007, migracion008, migracion009, migracion010]
+export const MIGRACIONES = [migracion001, migracion002, migracion003, migracion004, migracion005, migracion006, migracion007, migracion008, migracion009, migracion010, migracion011]
 
 let db: Database.Database | null = null
 

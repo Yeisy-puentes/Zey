@@ -7,8 +7,8 @@ import { LimiteDeIntentos } from '../intentos'
 const limite = new LimiteDeIntentos()
 import type Database from 'better-sqlite3'
 import type {
-  DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario, Esencia, Frasco, PeriodoInforme, Promocion,
-  Proveedor, Respuesta, Sesion, TipoInforme, Empleado, DatosNuevaEmpresa, DatosFactura
+  DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario, Esencia, Frasco, PeriodoInforme,
+  Proveedor, Respuesta, Sesion, TipoInforme, Empleado, DatosNuevaEmpresa, DatosFactura, DatosPromocion, LineaCobro
 } from '@compartido/tipos'
 import type { Permiso } from '@compartido/permisos'
 import { obtenerBase } from '../db/conexion'
@@ -166,7 +166,7 @@ export function registrarCanales(): void {
   canal('categorias:crear', 'ajustes', (c, nombre: string) => catalogo.crearCategoria(c.db, c.E, nombre))
   canal('categorias:borrar', 'ajustes', (c, id: number) => catalogo.borrarCategoria(c.db, c.E, id))
   canal('promociones:listar', 'sesion', (c) => catalogo.listarPromociones(c.db, c.E))
-  canal('promociones:crear', 'ajustes', (c, p: Omit<Promocion, 'id'>) => catalogo.crearPromocion(c.db, c.E, p))
+  canal('promociones:guardar', 'ajustes', (c, p: DatosPromocion) => catalogo.guardarPromocion(c.db, c.E, p))
   canal('promociones:quitar', 'ajustes', (c, id: number) => catalogo.quitarPromocion(c.db, c.E, id))
 
   // ── Tipos de producto, unidades, márgenes y módulos ──
@@ -204,13 +204,15 @@ export function registrarCanales(): void {
 
   // ── Ventas ──
   canal('ventas:cobrar', 'vender', (c, d: DatosCobro) => {
-    if (d.lineas.some((l) => l.tipo === 'fragancia') && !c.sesion.permisos.includes('preparar_fragancias')) {
+    const preparaFragancias = d.lineas.some((l) => l.tipo === 'fragancia' || (l.tipo === 'combo' && Array.isArray(l.fragancias) && l.fragancias.length > 0))
+    if (preparaFragancias && !c.sesion.permisos.includes('preparar_fragancias')) {
       throw new Error('Tu rol no tiene permiso para preparar fragancias.')
     }
     if (d.lineas.some((l) => l.tipo === 'fragancia')) inventario.exigirFragancias(c.db, c.E)
     return cobrarVenta(c.db, c.E, c.U, d)
   })
 
+  canal('ventas:cotizarCombo', 'vender', (c, combo: LineaCobro, resto: LineaCobro[]) => ventas.cotizarCombo(c.db, c.E, combo, resto))
   canal('ventas:hoy', ['vender', 'anular_ventas'], (c) => ventas.ventasDeHoy(c.db, c.E))
   canal('ventas:detalle', ['vender', 'anular_ventas'], (c, id: number) => ventas.obtenerVenta(c.db, c.E, id))
   canal('ventas:anular', 'anular_ventas', (c, id: number) => ventas.anularVenta(c.db, c.E, c.U, id))

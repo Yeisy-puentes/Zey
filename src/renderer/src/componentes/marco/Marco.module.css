@@ -1,4 +1,4 @@
-.raiz { position: relative; min-height: 100vh; background: var(--bg); color: var(--text); overflow: hidden; transition: background .5s; }
+.raiz { position: relative; min-height: 100vh; background: var(--bg); color: var(--text); overflow: clip; /* clip y no hidden: con hidden la raíz se podía desplazar de lado al enfocar un campo y la app quedaba corrida */ transition: background .5s; }
 
 .fondo { position: absolute; inset: 0; pointer-events: none; }
 .mancha1, .mancha2, .mancha3 { position: absolute; border-radius: 50%; }

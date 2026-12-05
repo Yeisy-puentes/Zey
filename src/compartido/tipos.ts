@@ -166,6 +166,7 @@ export interface ConfiguracionFragancias {
 export type LineaCobro =
   | { tipo: 'producto'; productoId: number; cantidad: number }
   | { tipo: 'fragancia'; esenciaId: number; porcentajeId: number; tamanoId: number; frascoId: number; cantidad: number }
+  | { tipo: 'combo'; promocionId: number; cantidad: number; fragancias: EleccionFragancia[] }
 
 export interface DatosCobro {
   medioPago: MedioPago
@@ -258,12 +259,53 @@ export interface DatosUsuario {
 
 export type TipoPromocion = 'Promoción' | 'Regalo' | 'Combo'
 
+export interface ItemCombo {
+  id?: number
+  tipo: 'producto' | 'fragancia'
+  /** 'producto' */
+  productoId?: number | null
+  producto?: string
+  unidad?: string
+  /** Costo actual del producto (para estimar el costo del combo). */
+  costo?: number
+  cantidad: number
+  /** 'fragancia': tamaño fijo opcional, en ml (si no, se elige al vender). */
+  tamanoMl?: number | null
+  /** 'fragancia': cómo se muestra, ej. "Perfume 50 ml". */
+  nombre?: string
+}
+
 export interface Promocion {
   id: number
   tipo: TipoPromocion
   nombre: string
+  /** Descripción libre (en promociones antiguas era lo único que había). */
   incluye: string
   precio: number
+  items: ItemCombo[]
+  /** Promoción antigua solo con texto: hay que agregarle sus productos para poder venderla. */
+  porRearmar: boolean
+}
+
+export type DatosPromocion = Omit<Promocion, 'id' | 'porRearmar'> & { id?: number }
+
+/** Lo que se elige al vender cada "fragancia a preparar" de un combo. */
+export interface EleccionFragancia {
+  itemId: number
+  esenciaId: number
+  frascoId: number
+  tamanoId: number
+  /** Se da el porcentaje o directamente los ml de esencia. */
+  porcentajeId?: number | null
+  ml?: number | null
+}
+
+export interface CotizacionCombo {
+  precio: number
+  costo: number
+  utilidad: number
+  /** Qué se va a descontar, con nombre y unidad. */
+  descuentos: { producto: string; cantidad: number; unidad: string; costo: number }[]
 }
 
 export interface EstanteCategoria {
