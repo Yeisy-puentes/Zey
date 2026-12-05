@@ -13,8 +13,9 @@ const TANQUES = [70, 40, 85, 55, 30].map((p, i) => ({
 }))
 
 export default function LayoutInicio({ etiqueta, children }: { etiqueta: string; children: ReactNode }): JSX.Element {
+  // overflow clip (no hidden): con hidden, al abrir un diálogo la pantalla quedaba corrida de lado.
   return (
-    <div style={{ position: 'relative', minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', overflow: 'hidden', transition: 'background .5s' }}>
+    <div style={{ position: 'relative', minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', overflow: 'clip', transition: 'background .5s' }}>
       <FondoAnimado />
       <main style={{ position: 'relative', minHeight: '100vh', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 48, padding: '40px 32px', maxWidth: 1300, margin: '0 auto' }}>
         <section style={{ flex: '1 1 420px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 26, animation: 'rise .8s cubic-bezier(.2,.8,.2,1) both' }}>
