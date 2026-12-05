@@ -283,11 +283,28 @@ export function MargenesGanancia(): JSX.Element {
   )
 }
 
-/** IVA de compras: por defecto es descontable (no sube el costo). Si no lo es, se suma al costo real de cada producto. */
+/**
+ * Impuestos: IVA de compras (por defecto descontable: no sube el costo; si no lo es, se suma al costo real)
+ * y porcentaje de IVA que traen incluido los precios de venta (para el informe de IVA).
+ */
 export function ImpuestosCompras(): JSX.Element {
   const [noDescontable, setNoDescontable] = useState<boolean | null>(null)
+  const [ivaVentas, setIvaVentas] = useState('')
   const [aviso, setAviso] = useState<Aviso>(null)
-  useEffect(() => { pedir(zey.configuracion.leer('iva_compras_no_descontable')).then((v) => setNoDescontable(v === '1')).catch((e) => setAviso({ ok: false, texto: mensajeDe(e) })) }, [])
+  useEffect(() => {
+    pedir(zey.configuracion.leer('iva_compras_no_descontable')).then((v) => setNoDescontable(v === '1')).catch((e) => setAviso({ ok: false, texto: mensajeDe(e) }))
+    pedir(zey.configuracion.leer('iva_ventas')).then((v) => setIvaVentas((v ?? '0').replace('.', ','))).catch(() => {})
+  }, [])
+
+  const guardarIvaVentas = async (e: FormEvent): Promise<void> => {
+    e.preventDefault()
+    const v = ivaVentas.trim().replace(',', '.') || '0'
+    if (!/^\d{1,2}(\.\d{1,2})?$/.test(v)) { setAviso({ ok: false, texto: 'Escribe el porcentaje como un número entre 0 y 99, por ejemplo 19.' }); return }
+    try {
+      await pedir(zey.configuracion.guardar('iva_ventas', v))
+      setAviso({ ok: true, texto: Number(v) > 0 ? `Listo: el informe de IVA toma el ${v.replace('.', ',')} % incluido en los precios de venta.` : 'Listo: tus ventas no llevan IVA.' })
+    } catch (err) { setAviso({ ok: false, texto: mensajeDe(err) }) }
+  }
 
   const cambiar = async (v: boolean): Promise<void> => {
     try {
@@ -301,14 +318,24 @@ export function ImpuestosCompras(): JSX.Element {
     <section className="tarjeta" style={{ padding: 22, gap: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <div style={{ flex: 1 }}>
-          <h2 className="grotesca" style={{ margin: 0, fontSize: 24 }}>IVA de las compras no descontable</h2>
-          <p style={{ margin: '4px 0 0', color: 'var(--muted)', fontSize: 14 }}>
+          <h2 className="grotesca" style={{ margin: 0, fontSize: 24 }}>Impuestos</h2>
+          <p style={{ margin: '4px 0 0', fontSize: 15, fontWeight: 700 }}>IVA de las compras no descontable</p>
+          <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: 14 }}>
             Apagado (lo normal si declaras IVA): el IVA de las facturas se guarda aparte y no sube el costo. Encendido: el IVA se suma al costo real de cada producto.
             Solo afecta las facturas que se confirmen desde ahora.
           </p>
         </div>
         <Interruptor encendido={!!noDescontable} onCambiar={cambiar} etiqueta="IVA de las compras no descontable" disabled={noDescontable === null} />
       </div>
+      <form onSubmit={guardarIvaVentas} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 12, paddingTop: 12, borderTop: '1px solid rgba(var(--ov),.08)' }}>
+        <label className="etiqueta-campo" style={{ flex: '0 1 200px' }}>IVA de las ventas (%)
+          <input className="campo" inputMode="decimal" value={ivaVentas} maxLength={5} onChange={(e) => setIvaVentas(e.target.value)} placeholder="0" />
+        </label>
+        <p style={{ flex: '1 1 260px', margin: 0, color: 'var(--muted)', fontSize: 14 }}>
+          El IVA que ya traen incluido tus precios de venta (por ejemplo 19). Déjalo en 0 si no eres responsable de IVA. Se usa en Informes · IVA.
+        </p>
+        <button type="submit" className="boton boton-menta">Guardar IVA</button>
+      </form>
       <Mensaje m={aviso} />
     </section>
   )

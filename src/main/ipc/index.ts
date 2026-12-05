@@ -25,12 +25,12 @@ import * as inventario from '../db/repositorios/inventario'
 import { resumenPanel } from '../db/repositorios/panel'
 import * as compras from '../db/repositorios/compras'
 import * as facturas from '../db/repositorios/facturas'
-import { calcularInforme } from '../db/repositorios/informes'
-import { informeAExcel, informeAPdf, informeExcelDatos, mostrarEnCarpeta, nominaAExcel, ordenAPdf, ordenPdfDatos } from '../exportar'
+import { calcularInforme, tablasDelMes } from '../db/repositorios/informes'
+import { excelMesAArchivo, informeAExcel, informeAPdf, informeExcelDatos, mostrarEnCarpeta, nominaAExcel, ordenAPdf, ordenPdfDatos } from '../exportar'
 import * as nomina from '../db/repositorios/nomina'
 import type { PeriodoNomina } from '@compartido/reglas/nomina'
 import { conectarGoogle, desconectarGoogle } from '../drive/oauth'
-import { empresaDrive, estadoDrive, hacerCopia, iniciarCopiasAutomaticas, listarCopias, restaurarCopia, subirSuelto } from '../drive/copias'
+import { actualizarExcelMes, empresaDrive, estadoDrive, hacerCopia, iniciarCopiasAutomaticas, listarCopias, restaurarCopia, subirSuelto } from '../drive/copias'
 import { buscarActualizacion, descargarActualizacion, estadoActualizacion, instalarActualizacion } from '../actualizaciones'
 import { colorInforme } from '@compartido/informes'
 import { cobrarVenta } from '../db/repositorios/ventas'
@@ -274,6 +274,10 @@ export function registrarCanales(): void {
     informeAPdf(v, calcularInforme(c.db, c.E, tipo, periodo), empresa.obtenerDatosEmpresa(c.db, c.E), colorInforme(tipo)))
   canalAsync('informes:excel', 'informes', (c, v, tipo: TipoInforme, periodo: PeriodoInforme) =>
     informeAExcel(v, calcularInforme(c.db, c.E, tipo, periodo), empresa.obtenerDatosEmpresa(c.db, c.E)))
+  canalAsync('informes:excelMes', 'informes', (c, v, ano: number, mes: number) => {
+    if (!Number.isInteger(ano) || !Number.isInteger(mes) || mes < 1 || mes > 12 || ano < 2000 || ano > 2100) throw new Error('Ese mes no es válido.')
+    return excelMesAArchivo(v, tablasDelMes(c.db, c.E, ano, mes), empresa.obtenerDatosEmpresa(c.db, c.E), ano, mes)
+  })
   canal('archivo:mostrar', ['informes', 'compras', 'nomina'], (_c, ruta: string) => mostrarEnCarpeta(ruta))
 
   // ── Copias en Google Drive ──
@@ -297,6 +301,7 @@ export function registrarCanales(): void {
   })
   canalAsync('drive:copiar', 'ajustes', (c) => { exigirAdministradorGeneral(c); return hacerCopia('manual') })
   canalAsync('drive:restaurar', 'ajustes', (c, _v, id: number) => { exigirAdministradorGeneral(c); return restaurarCopia(id) })
+  canalAsync('drive:excelMes', 'ajustes', () => actualizarExcelMes())
   canalAsync('drive:subirInforme', 'informes', async (c, _v, tipo: TipoInforme, periodo: PeriodoInforme) => {
     const inf = calcularInforme(c.db, c.E, tipo, periodo)
     await subirSuelto(`Informe ${inf.titulo} ${inf.rango}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', await informeExcelDatos(inf, empresa.obtenerDatosEmpresa(c.db, c.E)))

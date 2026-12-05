@@ -459,7 +459,7 @@ export interface VistaPreviaFactura {
   }[]
 }
 
-export type TipoInforme = 'ventas' | 'inventario' | 'masVendidos' | 'sinMovimiento' | 'vencimientos' | 'compras' | 'utilidad' | 'porUsuario'
+export type TipoInforme = 'ventas' | 'inventario' | 'masVendidos' | 'sinMovimiento' | 'vencimientos' | 'compras' | 'utilidad' | 'porUsuario' | 'bajoMinimo' | 'iva'
 export type PeriodoInforme = 'hoy' | 'semana' | 'mes' | 'ano'
 
 export interface PuntoInforme {
@@ -490,6 +490,20 @@ export interface Informe {
   categorias: { nombre: string; color: string; valor: number; porcentaje: number }[]
   masVendidos: { nombre: string; cantidad: number }[]
   frases: { marca: string; texto: string; color: string }[]
+  /** Tablas de detalle debajo de la gráfica (y en el PDF y el Excel). */
+  tablas: TablaInforme[]
+}
+
+export type FormatoColumna = 'texto' | 'pesos' | 'numero' | 'porcentaje'
+
+export interface TablaInforme {
+  titulo: string
+  columnas: { nombre: string; formato: FormatoColumna }[]
+  filas: (string | number)[][]
+  /** Fila de totales (null = celda vacía). */
+  total?: (string | number | null)[]
+  /** Aviso bajo la tabla, por ejemplo "Se muestran las 100 más recientes". */
+  nota?: string
 }
 
 // ── Etapa 4: copias en Drive y actualizaciones ──

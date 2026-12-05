@@ -148,7 +148,9 @@ const api = {
   informes: {
     calcular: (tipo: TipoInforme, periodo: PeriodoInforme) => pedir<Informe>('informes:calcular', tipo, periodo),
     pdf: (tipo: TipoInforme, periodo: PeriodoInforme) => pedir<string | null>('informes:pdf', tipo, periodo),
-    excel: (tipo: TipoInforme, periodo: PeriodoInforme) => pedir<string | null>('informes:excel', tipo, periodo)
+    excel: (tipo: TipoInforme, periodo: PeriodoInforme) => pedir<string | null>('informes:excel', tipo, periodo),
+    /** Excel del mes (Ventas, Compras, Inventario y Utilidad) guardado donde se elija. */
+    excelMes: (ano: number, mes: number) => pedir<string | null>('informes:excelMes', ano, mes)
   },
   archivos: {
     mostrarEnCarpeta: (ruta: string) => pedir<void>('archivo:mostrar', ruta)
@@ -162,6 +164,7 @@ const api = {
     copiar: () => pedir<CopiaDrive[]>('drive:copiar'),
     restaurar: (id: number) => pedir<void>('drive:restaurar', id),
     subirInforme: (tipo: TipoInforme, periodo: PeriodoInforme) => pedir<void>('drive:subirInforme', tipo, periodo),
+    excelMes: () => pedir<void>('drive:excelMes'),
     subirOrden: (id: number) => pedir<void>('drive:subirOrden', id),
     /** Avisos de progreso de la copia; devuelve la función para dejar de escuchar. */
     alProgreso: (f: (p: ProgresoCopia) => void) => escuchar('drive:progreso', f),

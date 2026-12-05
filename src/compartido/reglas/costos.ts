@@ -66,6 +66,12 @@ export function utilidad(precio: number, costo: number): { utilidad: number; mar
   return { utilidad: u, margenPct: precio > 0 ? Math.round((u / precio) * 1000) / 10 : 0 }
 }
 
+/** IVA que va incluido en un precio de venta: 119.000 con 19 % → 19.000. */
+export function ivaIncluido(total: number, ivaPct: number): number {
+  if (ivaPct <= 0 || total <= 0) return 0
+  return Math.round((total * ivaPct) / (100 + ivaPct))
+}
+
 // ── Combos ──
 
 export type ItemCombo =

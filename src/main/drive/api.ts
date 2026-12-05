@@ -73,3 +73,27 @@ export async function descargarArchivo(token: string, id: string): Promise<Buffe
 export async function borrarArchivo(token: string, id: string): Promise<void> {
   await llamar(token, `${API}/${id}`, { method: 'DELETE' })
 }
+
+const comillas = (s: string): string => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")
+
+/** Busca por nombre dentro de una carpeta (solo ve lo que Zey creó: permiso drive.file). */
+async function buscar(token: string, nombre: string, padre: string, carpeta: boolean): Promise<string | null> {
+  const q = `name = '${comillas(nombre)}' and '${comillas(padre)}' in parents and trashed = false and mimeType ${carpeta ? '=' : '!='} '${CARPETA}'`
+  const r = await llamar(token, `${API}?q=${encodeURIComponent(q)}&fields=files(id)&orderBy=createdTime&pageSize=1`)
+  const f = await r.json() as { files?: { id: string }[] }
+  return f.files?.[0]?.id ?? null
+}
+
+/** Carpeta con ese nombre dentro de otra; la crea si no existe (nunca la duplica). */
+export async function carpetaDentro(token: string, nombre: string, padre: string): Promise<string> {
+  return (await buscar(token, nombre, padre, true)) ?? crearCarpeta(token, nombre, padre)
+}
+
+/** Sube el archivo o, si ya hay uno con ese nombre en la carpeta, reemplaza su contenido (mismo archivo, sin copias). */
+export async function subirOReemplazar(token: string, carpeta: string, nombre: string, tipo: string, datos: Buffer): Promise<{ id: string; tamano: number; nuevo: boolean }> {
+  const id = await buscar(token, nombre, carpeta, false)
+  if (!id) return { ...(await subirArchivo(token, carpeta, nombre, tipo, datos)), nuevo: true }
+  const r = await llamar(token, `${SUBIDA}/${id}?uploadType=media&fields=id,size`, { method: 'PATCH', headers: { 'Content-Type': tipo }, body: new Uint8Array(datos) })
+  const f = await r.json() as { id: string; size?: string }
+  return { id: f.id, tamano: Number(f.size ?? datos.length), nuevo: false }
+}
