@@ -6,15 +6,17 @@ import { join } from 'path'
 import { gunzipSync, gzipSync } from 'zlib'
 import type { CopiaDrive, EstadoDrive, ProgresoCopia } from '@compartido/tipos'
 import {
-  copiasVencidas, nombreCopia, tocaCopia, tocaInformeLunes, type ContenidoCopia, type FrecuenciaCopia, type RetencionCopia
+  carpetasMes, copiasVencidas, mesesPorActualizar, nombreCopia, nombreExcelMes, tocaCopia, tocaInformeLunes,
+  type ContenidoCopia, type FrecuenciaCopia, type RetencionCopia
 } from '@compartido/reglas/copias'
 import { aTextoSqlite, deTextoSqlite } from '@compartido/reglas/periodos'
 import { MIGRACIONES, cerrarBase, obtenerBase, rutaBase } from '../db/conexion'
 import { guardarConfiguracionInterna, leerConfiguracion } from '../db/repositorios/configuracion'
 import { obtenerDatosEmpresa } from '../db/repositorios/empresa'
-import { calcularInforme } from '../db/repositorios/informes'
-import { informeExcelDatos, resumenExcelDatos } from '../exportar'
-import { borrarArchivo, carpetaEmpresa, descargarArchivo, subirArchivo } from './api'
+import { calcularInforme, tablasDelMes } from '../db/repositorios/informes'
+import { informeExcelDatos } from '../exportar'
+import { libroMesDatos } from '../excel'
+import { borrarArchivo, carpetaDentro, carpetaEmpresa, descargarArchivo, subirArchivo, subirOReemplazar } from './api'
 import { cuentaConectada, googleConfigurado, tokenDeAcceso } from './oauth'
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -58,10 +60,10 @@ async function subirYRegistrar(db: Database.Database, E: number, token: string, 
   db.prepare('INSERT INTO copias_drive (empresa_id, archivo_drive_id, tamano_bytes, nombre, tipo) VALUES (?, ?, ?, ?, ?)').run(E, f.id, f.tamano, nombre, tipo)
 }
 
-/** Borra de Drive las copias que pasaron el tiempo de retención. */
+/** Borra de Drive las copias que sobran: quedan la última de cada día de los últimos 30 (o 90) días y una por mes. */
 async function aplicarRetencion(db: Database.Database, E: number, token: string): Promise<void> {
   const retencion = (leerConfiguracion(db, E, 'drive_retencion') as RetencionCopia) ?? '30'
-  const copias = (db.prepare('SELECT id, archivo_drive_id AS archivo, fecha FROM copias_drive WHERE empresa_id = ? AND borrada = 0').all(E) as { id: number; archivo: string; fecha: string }[])
+  const copias = (db.prepare("SELECT id, archivo_drive_id AS archivo, fecha, COALESCE(tipo, 'base') AS tipo FROM copias_drive WHERE empresa_id = ? AND borrada = 0").all(E) as { id: number; archivo: string; fecha: string; tipo: string }[])
     .map((c) => ({ ...c, fecha: deTextoSqlite(c.fecha) }))
   for (const c of copiasVencidas(copias, retencion, new Date())) {
     await borrarArchivo(token, c.archivo)
@@ -94,9 +96,8 @@ export async function hacerCopia(motivo: 'manual' | 'automatica'): Promise<Copia
       await subirYRegistrar(db, E, token, carpeta, nombreCopia(ahora), 'base', 'application/gzip', datos)
     }
     if (contenido !== 'base') {
-      progreso({ porcentaje: 75, texto: 'Subiendo el resumen de informes…' })
-      const informes = [calcularInforme(db, E, 'ventas', 'mes'), calcularInforme(db, E, 'inventario', 'mes')]
-      await subirYRegistrar(db, E, token, carpeta, nombreCopia(ahora, 'informes.xlsx'), 'informe', XLSX, await resumenExcelDatos(informes, empresa))
+      progreso({ porcentaje: 75, texto: 'Actualizando el Excel del mes…' })
+      await subirExcelesMes(db, token, [{ ano: ahora.getFullYear(), mes: ahora.getMonth() + 1 }], ahora)
     }
     progreso({ porcentaje: 92, texto: 'Ordenando copias antiguas…' })
     await aplicarRetencion(db, E, token)
@@ -111,6 +112,50 @@ export async function hacerCopia(motivo: 'manual' | 'automatica'): Promise<Copia
   } finally {
     enCurso = false
     if (existsSync(temporal)) rmSync(temporal, { force: true })
+    avisar('drive:estado', null)
+  }
+}
+
+/**
+ * Sube el Excel de cada mes pedido para cada empresa a Zey / Empresa / Año / Mes / Zey_AAAA-MM.xlsx.
+ * Si el archivo ya existe se reemplaza su contenido: nunca hay dos del mismo mes.
+ */
+async function subirExcelesMes(db: Database.Database, token: string, meses: { ano: number; mes: number }[], ahora: Date): Promise<void> {
+  const Ed = empresaDrive(db)
+  const propia = await carpetaEmpresa(db, Ed, token, obtenerDatosEmpresa(db, Ed).nombre)
+  const raiz = leerConfiguracion(db, Ed, 'drive_carpeta_raiz') as string
+  const empresas = db.prepare('SELECT id FROM empresas ORDER BY id').all() as { id: number }[]
+  for (const { id } of empresas) {
+    const datos = obtenerDatosEmpresa(db, id)
+    const carpeta = id === Ed ? propia : await carpetaDentro(token, datos.nombre, raiz)
+    for (const { ano, mes } of meses) {
+      const [cAno, cMes] = carpetasMes(ano, mes)
+      const destino = await carpetaDentro(token, cMes, await carpetaDentro(token, cAno, carpeta))
+      await subirOReemplazar(token, destino, nombreExcelMes(ano, mes), XLSX, await libroMesDatos(tablasDelMes(db, id, ano, mes), datos, ano, mes))
+    }
+  }
+  const d = (n: number): string => String(n).padStart(2, '0')
+  guardarConfiguracionInterna(db, Ed, 'excel_mes_ultimo', `${ahora.getFullYear()}-${d(ahora.getMonth() + 1)}-${d(ahora.getDate())}`)
+}
+
+/** Actualiza ahora el Excel del mes en Drive (botón en Ajustes · Copias en Drive). */
+export async function actualizarExcelMes(): Promise<void> {
+  if (enCurso) throw new Error('Espera a que termine la copia en curso.')
+  enCurso = true
+  avisar('drive:estado', null)
+  try {
+    const db = obtenerBase()
+    const ahora = new Date()
+    progreso({ porcentaje: 20, texto: 'Armando el Excel del mes…' })
+    await subirExcelesMes(db, await tokenDeAcceso(db, empresaDrive(db)), [{ ano: ahora.getFullYear(), mes: ahora.getMonth() + 1 }], ahora)
+    ultimoError = null
+    progreso({ porcentaje: 100, texto: 'Excel del mes actualizado en Drive.' })
+  } catch (e) {
+    ultimoError = e instanceof Error ? e.message : String(e)
+    progreso({ porcentaje: 0, texto: ultimoError })
+    throw e
+  } finally {
+    enCurso = false
     avisar('drive:estado', null)
   }
 }
@@ -194,6 +239,12 @@ async function revisarProgramadas(): Promise<void> {
   const ultima = leerConfiguracion(db, E, 'drive_ultima')
   if (tocaCopia(frecuencia, ultima ? deTextoSqlite(ultima) : null, new Date())) {
     await hacerCopia('automatica').catch(() => {})
+  }
+  // Excel del mes: una vez al día (y al cambiar de mes, una última vez el mes que terminó). No si solo se sube la base.
+  const contenido = (leerConfiguracion(db, E, 'drive_contenido') as ContenidoCopia) ?? 'todo'
+  const meses = mesesPorActualizar(leerConfiguracion(db, E, 'excel_mes_ultimo'), new Date())
+  if (contenido !== 'base' && meses.length && !enCurso) {
+    try { await subirExcelesMes(db, await tokenDeAcceso(db, E), meses, new Date()) } catch { /* se intenta en la próxima revisión */ }
   }
   // Informe semanal en Drive cada lunes (si está activado)
   const ahora = new Date()

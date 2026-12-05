@@ -1,16 +1,19 @@
-// Productos e inventario: lista con buscador y filtros, panel de detalle, crear y editar.
+// Productos: catálogo único con pestañas por tipo (terminados, esencias, envases, insumos…), buscador, filtros,
+// panel de detalle con kárdex, crear y editar.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { Categoria, Movimiento, Producto } from '@compartido/tipos'
+import type { Categoria, Movimiento, Producto, TipoProducto } from '@compartido/tipos'
 import { formatoPesos } from '@compartido/reglas/dinero'
 import { COLOR_ESTADO, anchoBarra, estadoStock, filtroDeEstado, type FiltroEstado } from '@compartido/reglas/stock'
 import { mensajeDe, pedir, zey } from '@/api'
 import { useSesion } from '@/estado/sesion'
 import { cascada, formatoVence } from '@/utilidades'
+import { EVENTO_PRODUCTO_GUARDADO } from '@/estado/productoRapido'
 import BarraStock from '@/componentes/comunes/BarraStock'
 import { IconoFrasco } from '@/componentes/comunes/Frascos'
 import DetalleProducto from './DetalleProducto'
 import FormularioProducto from './FormularioProducto'
 import estilos from './Productos.module.css'
+import Lista from '@/componentes/comunes/Lista'
 
 const FILTROS: [FiltroEstado, string][] = [
   ['Todos', '#9B5DE5'],
@@ -24,6 +27,8 @@ export default function Productos(): JSX.Element {
   const puedeEditar = useSesion().puede('editar_productos')
   const [productos, setProductos] = useState<Producto[]>([])
   const [categorias, setCategorias] = useState<Categoria[]>([])
+  const [tipos, setTipos] = useState<TipoProducto[]>([])
+  const [tipo, setTipo] = useState<number | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
@@ -36,10 +41,12 @@ export default function Productos(): JSX.Element {
 
   const cargar = useCallback(async () => {
     try {
-      const [p, c] = await Promise.all([pedir(zey.productos.listar()), pedir(zey.categorias.listar())])
+      const [p, c, t] = await Promise.all([pedir(zey.productos.listar('todos')), pedir(zey.categorias.listar()), pedir(zey.tipos.listar())])
+      const visibles = t.filter((x) => x.activo)
       setProductos(p)
       setCategorias(c)
-      setSeleccion((s) => (s && p.some((x) => x.id === s) ? s : p[0]?.id ?? null))
+      setTipos(visibles)
+      setTipo((actual) => (actual && visibles.some((x) => x.id === actual) ? actual : visibles[0]?.id ?? null))
       setError('')
     } catch (e) {
       setError(mensajeDe(e))
@@ -49,6 +56,12 @@ export default function Productos(): JSX.Element {
   }, [])
 
   useEffect(() => { cargar() }, [cargar])
+  // Un producto creado desde el botón rápido del encabezado aparece aquí sin recargar a mano.
+  useEffect(() => {
+    const alGuardarFuera = (): void => { cargar() }
+    window.addEventListener(EVENTO_PRODUCTO_GUARDADO, alGuardarFuera)
+    return () => window.removeEventListener(EVENTO_PRODUCTO_GUARDADO, alGuardarFuera)
+  }, [cargar])
 
   const cargarMovimientos = useCallback(async (id: number) => {
     try { setMovimientos(await pedir(zey.productos.movimientos(id))) } catch { setMovimientos([]) }
@@ -56,22 +69,33 @@ export default function Productos(): JSX.Element {
 
   useEffect(() => { if (seleccion) cargarMovimientos(seleccion) }, [seleccion, cargarMovimientos])
 
-  const lista = useMemo(() => {
+  // Coinciden con búsqueda, estado y categoría (de todos los tipos): así cada pestaña muestra cuántos hay.
+  const coinciden = useMemo(() => {
     const q = busqueda.trim().toLowerCase()
     return productos.filter((p) => {
       const estado = estadoStock(p.existencias, p.stockMinimo)
       if (filtro !== 'Todos' && filtroDeEstado(estado) !== filtro) return false
       if (categoria !== 'todas' && p.categoriaId !== categoria) return false
       if (!q) return true
-      return `${p.nombre} ${p.codigo} ${p.codigoBarras}`.toLowerCase().includes(q)
+      return `${p.nombre} ${p.codigo} ${p.codigoBarras} ${p.categoria}`.toLowerCase().includes(q)
     })
   }, [productos, busqueda, filtro, categoria])
+  // Dentro de cada categoría, por nombre en orden alfabético español (Ámbar va con la A).
+  const lista = useMemo(() => coinciden.filter((p) => p.tipoId === tipo)
+    .sort((a, b) => (a.categoriaId ?? 0) - (b.categoriaId ?? 0) || a.nombre.localeCompare(b.nombre, 'es')), [coinciden, tipo])
+
+  // Al cambiar de pestaña o de filtro, el detalle muestra el primero de la lista.
+  useEffect(() => {
+    setSeleccion((s) => (s && lista.some((x) => x.id === s) ? s : lista[0]?.id ?? null))
+  }, [lista])
 
   const necesitanAtencion = productos.filter((p) => estadoStock(p.existencias, p.stockMinimo) !== 'disponible').length
   const elegido = productos.find((p) => p.id === seleccion) ?? null
+  const tipoActual = tipos.find((t) => t.id === tipo)
 
   const alGuardar = (p: Producto): void => {
     setFormulario({ abierto: false, producto: null })
+    if (p.tipoId) setTipo(p.tipoId)
     setSeleccion(p.id)
     cargar()
     cargarMovimientos(p.id)
@@ -103,11 +127,24 @@ export default function Productos(): JSX.Element {
         )}
       </div>
 
+      <div role="tablist" aria-label="Tipos de producto" className={estilos.pestanas}>
+        {tipos.map((t) => {
+          const n = coinciden.filter((p) => p.tipoId === t.id).length
+          const on = t.id === tipo
+          return (
+            <button key={t.id} type="button" role="tab" aria-selected={on} className={on ? estilos.pestanaActiva : `pill ${estilos.pestana}`} onClick={() => setTipo(t.id)}>
+              {t.nombre}
+              <span className={estilos.cuenta}>{n}</span>
+            </button>
+          )
+        })}
+      </div>
+
       <div className={estilos.filtros}>
         <label className={estilos.buscador}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <span className="solo-lector">Buscar productos</span>
-          <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Nombre, código o código de barras" />
+          <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Busca en todo el catálogo: nombre, código o categoría" />
         </label>
         <div role="group" aria-label="Filtrar por estado" className={estilos.chips}>
           {FILTROS.map(([f, color]) => (
@@ -118,10 +155,10 @@ export default function Productos(): JSX.Element {
         </div>
         <label>
           <span className="solo-lector">Filtrar por categoría</span>
-          <select className={estilos.selectCategoria} value={categoria} onChange={(e) => setCategoria(e.target.value === 'todas' ? 'todas' : Number(e.target.value))}>
+          <Lista className={estilos.selectCategoria} value={categoria} onChange={(e) => setCategoria(e.target.value === 'todas' ? 'todas' : Number(e.target.value))}>
             <option value="todas">Todas las categorías</option>
             {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-          </select>
+          </Lista>
         </label>
       </div>
 
@@ -131,7 +168,9 @@ export default function Productos(): JSX.Element {
       <div className={estilos.cuerpo}>
         <ul aria-label="Lista de productos" className={estilos.lista}>
           {!cargando && lista.length === 0 && (
-            <li className={estilos.vacio}>No hay productos con ese filtro.</li>
+            <li className={estilos.vacio}>
+              {productos.some((p) => p.tipoId === tipo) ? 'No hay productos con ese filtro en esta pestaña.' : `Todavía no hay ${tipoActual?.nombre.toLowerCase() ?? 'productos'}.`}
+            </li>
           )}
           {lista.map((p, i) => {
             const estado = estadoStock(p.existencias, p.stockMinimo)
@@ -146,10 +185,14 @@ export default function Productos(): JSX.Element {
                     <span className={estilos.nombre}>{p.nombre}</span>
                     <span className={estilos.codigo}>{p.codigo || 'Sin código'} · {p.categoria}</span>
                   </span>
-                  <span className="numeros" style={{ fontWeight: 800 }}>{formatoPesos(p.precio)}</span>
+                  {p.seVende ? (
+                    <span className="numeros" style={{ fontWeight: 800 }}>{formatoPesos(p.precio)}</span>
+                  ) : (
+                    <span className="numeros" style={{ fontWeight: 800 }}>{formatoPesos(p.costo)}<span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}> /{p.unidad}</span></span>
+                  )}
                   <span style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <span style={{ fontSize: 13, fontWeight: 700, color: col.texto }}>
-                      {p.existencias === 0 ? 'Agotado' : `${p.existencias} de ${p.stockMinimo}`}
+                      {p.existencias === 0 ? 'Agotado' : `${p.existencias} ${p.unidad} · mín. ${p.stockMinimo}`}
                     </span>
                     <BarraStock ancho={anchoBarra(p.existencias, p.stockMinimo)} color={col.barra} />
                   </span>
@@ -176,6 +219,7 @@ export default function Productos(): JSX.Element {
         abierto={formulario.abierto}
         producto={formulario.producto}
         categorias={categorias}
+        tipoInicial={tipo}
         onCerrar={() => setFormulario({ abierto: false, producto: null })}
         onGuardado={alGuardar}
         onQuitado={(nombre) => {

@@ -7,8 +7,8 @@ import { LimiteDeIntentos } from '../intentos'
 const limite = new LimiteDeIntentos()
 import type Database from 'better-sqlite3'
 import type {
-  DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario, Esencia, Frasco, PeriodoInforme, Promocion,
-  Proveedor, Respuesta, Sesion, TipoInforme, Empleado, DatosNuevaEmpresa
+  DatosAsistente, DatosCobro, DatosEmpresa, DatosMovimiento, DatosProducto, DatosUsuario, Esencia, Frasco, PeriodoInforme,
+  Proveedor, Respuesta, Sesion, TipoInforme, Empleado, DatosNuevaEmpresa, DatosFactura, DatosPromocion, LineaCobro
 } from '@compartido/tipos'
 import type { Permiso } from '@compartido/permisos'
 import { obtenerBase } from '../db/conexion'
@@ -21,14 +21,16 @@ import * as auth from '../db/repositorios/autenticacion'
 import * as usuarios from '../db/repositorios/usuarios'
 import * as recuperacion from '../db/repositorios/recuperacion'
 import * as catalogo from '../db/repositorios/catalogo'
+import * as inventario from '../db/repositorios/inventario'
 import { resumenPanel } from '../db/repositorios/panel'
 import * as compras from '../db/repositorios/compras'
-import { calcularInforme } from '../db/repositorios/informes'
-import { informeAExcel, informeAPdf, informeExcelDatos, mostrarEnCarpeta, nominaAExcel, ordenAPdf, ordenPdfDatos } from '../exportar'
+import * as facturas from '../db/repositorios/facturas'
+import { calcularInforme, tablasDelMes } from '../db/repositorios/informes'
+import { excelMesAArchivo, informeAExcel, informeAPdf, informeExcelDatos, mostrarEnCarpeta, nominaAExcel, ordenAPdf, ordenPdfDatos } from '../exportar'
 import * as nomina from '../db/repositorios/nomina'
 import type { PeriodoNomina } from '@compartido/reglas/nomina'
 import { conectarGoogle, desconectarGoogle } from '../drive/oauth'
-import { empresaDrive, estadoDrive, hacerCopia, iniciarCopiasAutomaticas, listarCopias, restaurarCopia, subirSuelto } from '../drive/copias'
+import { actualizarExcelMes, empresaDrive, estadoDrive, hacerCopia, iniciarCopiasAutomaticas, listarCopias, restaurarCopia, subirSuelto } from '../drive/copias'
 import { buscarActualizacion, descargarActualizacion, estadoActualizacion, instalarActualizacion } from '../actualizaciones'
 import { colorInforme } from '@compartido/informes'
 import { cobrarVenta } from '../db/repositorios/ventas'
@@ -164,31 +166,53 @@ export function registrarCanales(): void {
   canal('categorias:crear', 'ajustes', (c, nombre: string) => catalogo.crearCategoria(c.db, c.E, nombre))
   canal('categorias:borrar', 'ajustes', (c, id: number) => catalogo.borrarCategoria(c.db, c.E, id))
   canal('promociones:listar', 'sesion', (c) => catalogo.listarPromociones(c.db, c.E))
-  canal('promociones:crear', 'ajustes', (c, p: Omit<Promocion, 'id'>) => catalogo.crearPromocion(c.db, c.E, p))
+  canal('promociones:guardar', 'ajustes', (c, p: DatosPromocion) => catalogo.guardarPromocion(c.db, c.E, p))
   canal('promociones:quitar', 'ajustes', (c, id: number) => catalogo.quitarPromocion(c.db, c.E, id))
 
-  canal('productos:listar', ['ver_productos', 'vender', 'ajustes'], (c) => productos.listarProductos(c.db, c.E))
+  // ── Tipos de producto, unidades, márgenes y módulos ──
+  canal('tipos:listar', 'sesion', (c) => inventario.listarTipos(c.db, c.E))
+  canal('tipos:guardar', 'ajustes', (c, t: Parameters<typeof inventario.guardarTipo>[2]) => inventario.guardarTipo(c.db, c.E, t))
+  canal('tipos:quitar', 'ajustes', (c, id: number) => inventario.quitarTipo(c.db, c.E, id))
+  canal('unidades:listar', 'sesion', (c) => inventario.listarUnidades(c.db, c.E))
+  canal('unidades:guardar', 'ajustes', (c, u: Parameters<typeof inventario.guardarUnidad>[2]) => inventario.guardarUnidad(c.db, c.E, u))
+  canal('unidades:quitar', 'ajustes', (c, id: number) => inventario.quitarUnidad(c.db, c.E, id))
+  canal('margenes:leer', 'sesion', (c) => inventario.leerMargenes(c.db, c.E))
+  canal('margenes:guardar', 'ajustes', (c, m: Parameters<typeof inventario.guardarMargenes>[2]) => inventario.guardarMargenes(c.db, c.E, m))
+  canal('modulos:fragancias', 'ajustes', (c, encendido: boolean) => {
+    inventario.cambiarModuloFragancias(c.db, c.E, !!encendido)
+    // El menú y Vender cambian de inmediato.
+    const s = auth.cargarSesion(c.db, c.U, c.E)
+    fijarSesion(s)
+    return s
+  })
+
+  canal('productos:listar', ['ver_productos', 'vender', 'ajustes', 'compras'], (c, alcance?: 'venta' | 'todos') =>
+    productos.listarProductos(c.db, c.E, alcance === 'todos' ? 'todos' : 'venta'))
   canal('productos:guardar', ['editar_productos', 'ajustes'], (c, d: DatosProducto) => productos.guardarProducto(c.db, c.E, c.U, d))
   canal('productos:quitar', ['editar_productos', 'ajustes'], (c, id: number) => productos.quitarProducto(c.db, c.E, id))
   canal('productos:movimientos', ['ver_productos', 'editar_productos'], (c, id: number) => productos.listarMovimientos(c.db, c.E, id))
   canal('productos:movimiento', 'editar_productos', (c, d: DatosMovimiento) => productos.registrarMovimiento(c.db, c.E, c.U, d))
 
   // ── Fragancias ──
-  canal('fragancias:obtener', ['preparar_fragancias', 'editar_productos', 'vender'], (c) => fragancias.obtenerFragancias(c.db, c.E))
-  canal('fragancias:guardarEsencia', 'editar_productos', (c, d: Omit<Esencia, 'id'> & { id?: number }) => fragancias.guardarEsencia(c.db, c.E, d))
-  canal('fragancias:guardarFrasco', 'editar_productos', (c, d: Omit<Frasco, 'id'> & { id?: number }) => fragancias.guardarFrasco(c.db, c.E, d))
-  canal('fragancias:guardarPrecio', 'editar_productos', (c, t: number, p: number, precio: number) => fragancias.guardarPrecio(c.db, c.E, t, p, precio))
-  canal('fragancias:agregarPorcentaje', 'editar_productos', (c, valor: number, nombre: string, precios: { tamanoId: number; precio: number }[]) => fragancias.agregarPorcentaje(c.db, c.E, valor, nombre, precios))
-  canal('fragancias:agregarTamano', 'editar_productos', (c, ml: number, precios: { porcentajeId: number; precio: number }[]) => fragancias.agregarTamano(c.db, c.E, ml, precios))
+  // Solo con el módulo de Fragancias encendido en la empresa.
+  canal('fragancias:obtener', ['preparar_fragancias', 'editar_productos', 'vender'], (c) => { inventario.exigirFragancias(c.db, c.E); return fragancias.obtenerFragancias(c.db, c.E) })
+  canal('fragancias:guardarEsencia', 'editar_productos', (c, d: Omit<Esencia, 'id'> & { id?: number }) => { inventario.exigirFragancias(c.db, c.E); return fragancias.guardarEsencia(c.db, c.E, c.U, d) })
+  canal('fragancias:guardarFrasco', 'editar_productos', (c, d: Omit<Frasco, 'id'> & { id?: number }) => { inventario.exigirFragancias(c.db, c.E); return fragancias.guardarFrasco(c.db, c.E, c.U, d) })
+  canal('fragancias:guardarPrecio', 'editar_productos', (c, t: number, p: number, precio: number) => { inventario.exigirFragancias(c.db, c.E); return fragancias.guardarPrecio(c.db, c.E, t, p, precio) })
+  canal('fragancias:agregarPorcentaje', 'editar_productos', (c, valor: number, nombre: string, precios: { tamanoId: number; precio: number }[]) => { inventario.exigirFragancias(c.db, c.E); return fragancias.agregarPorcentaje(c.db, c.E, valor, nombre, precios) })
+  canal('fragancias:agregarTamano', 'editar_productos', (c, ml: number, precios: { porcentajeId: number; precio: number }[]) => { inventario.exigirFragancias(c.db, c.E); return fragancias.agregarTamano(c.db, c.E, ml, precios) })
 
   // ── Ventas ──
   canal('ventas:cobrar', 'vender', (c, d: DatosCobro) => {
-    if (d.lineas.some((l) => l.tipo === 'fragancia') && !c.sesion.permisos.includes('preparar_fragancias')) {
+    const preparaFragancias = d.lineas.some((l) => l.tipo === 'fragancia' || (l.tipo === 'combo' && Array.isArray(l.fragancias) && l.fragancias.length > 0))
+    if (preparaFragancias && !c.sesion.permisos.includes('preparar_fragancias')) {
       throw new Error('Tu rol no tiene permiso para preparar fragancias.')
     }
+    if (d.lineas.some((l) => l.tipo === 'fragancia')) inventario.exigirFragancias(c.db, c.E)
     return cobrarVenta(c.db, c.E, c.U, d)
   })
 
+  canal('ventas:cotizarCombo', 'vender', (c, combo: LineaCobro, resto: LineaCobro[]) => ventas.cotizarCombo(c.db, c.E, combo, resto))
   canal('ventas:hoy', ['vender', 'anular_ventas'], (c) => ventas.ventasDeHoy(c.db, c.E))
   canal('ventas:detalle', ['vender', 'anular_ventas'], (c, id: number) => ventas.obtenerVenta(c.db, c.E, id))
   canal('ventas:anular', 'anular_ventas', (c, id: number) => ventas.anularVenta(c.db, c.E, c.U, id))
@@ -233,6 +257,15 @@ export function registrarCanales(): void {
   canal('compras:ordenes', 'compras', (c) => compras.listarOrdenes(c.db, c.E))
   canal('compras:crearOrden', 'compras', (c, proveedorId: number, lineas: { productoId: number; cantidad: number }[]) => compras.crearOrden(c.db, c.E, proveedorId, lineas))
   canal('compras:avanzar', 'compras', (c, id: number) => compras.avanzarOrden(c.db, c.E, c.U, id))
+  // Facturas de compra
+  canal('facturas:listar', 'compras', (c, filtro?: Parameters<typeof facturas.listarFacturas>[2]) => facturas.listarFacturas(c.db, c.E, filtro ?? {}))
+  canal('facturas:obtener', 'compras', (c, id: number) => facturas.obtenerFactura(c.db, c.E, id))
+  canal('facturas:guardar', 'compras', (c, d: DatosFactura) => facturas.guardarBorrador(c.db, c.E, c.U, d))
+  canal('facturas:borrar', 'compras', (c, id: number) => facturas.borrarBorrador(c.db, c.E, id))
+  canal('facturas:vistaPrevia', 'compras', (c, id: number) => facturas.vistaPrevia(c.db, c.E, id))
+  canal('facturas:confirmar', 'compras', (c, id: number, precios: { productoId: number; precio: number }[]) => facturas.confirmarFactura(c.db, c.E, c.U, id, Array.isArray(precios) ? precios : []))
+  canal('facturas:anular', 'compras', (c, id: number, motivo: string) => facturas.anularFactura(c.db, c.E, c.U, id, motivo))
+  canal('facturas:ivaNoDescontable', 'compras', (c) => facturas.ivaNoDescontable(c.db, c.E))
   canalAsync('compras:pdf', 'compras', (c, v, id: number) => ordenAPdf(v, compras.obtenerOrden(c.db, c.E, id), empresa.obtenerDatosEmpresa(c.db, c.E)))
 
   // ── Informes ──
@@ -241,6 +274,10 @@ export function registrarCanales(): void {
     informeAPdf(v, calcularInforme(c.db, c.E, tipo, periodo), empresa.obtenerDatosEmpresa(c.db, c.E), colorInforme(tipo)))
   canalAsync('informes:excel', 'informes', (c, v, tipo: TipoInforme, periodo: PeriodoInforme) =>
     informeAExcel(v, calcularInforme(c.db, c.E, tipo, periodo), empresa.obtenerDatosEmpresa(c.db, c.E)))
+  canalAsync('informes:excelMes', 'informes', (c, v, ano: number, mes: number) => {
+    if (!Number.isInteger(ano) || !Number.isInteger(mes) || mes < 1 || mes > 12 || ano < 2000 || ano > 2100) throw new Error('Ese mes no es válido.')
+    return excelMesAArchivo(v, tablasDelMes(c.db, c.E, ano, mes), empresa.obtenerDatosEmpresa(c.db, c.E), ano, mes)
+  })
   canal('archivo:mostrar', ['informes', 'compras', 'nomina'], (_c, ruta: string) => mostrarEnCarpeta(ruta))
 
   // ── Copias en Google Drive ──
@@ -264,6 +301,7 @@ export function registrarCanales(): void {
   })
   canalAsync('drive:copiar', 'ajustes', (c) => { exigirAdministradorGeneral(c); return hacerCopia('manual') })
   canalAsync('drive:restaurar', 'ajustes', (c, _v, id: number) => { exigirAdministradorGeneral(c); return restaurarCopia(id) })
+  canalAsync('drive:excelMes', 'ajustes', () => actualizarExcelMes())
   canalAsync('drive:subirInforme', 'informes', async (c, _v, tipo: TipoInforme, periodo: PeriodoInforme) => {
     const inf = calcularInforme(c.db, c.E, tipo, periodo)
     await subirSuelto(`Informe ${inf.titulo} ${inf.rango}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', await informeExcelDatos(inf, empresa.obtenerDatosEmpresa(c.db, c.E)))

@@ -1,4 +1,4 @@
-// Informes (Informes.dc.html): 8 tipos por período, gráfica principal animada, anillo por categoría,
+// Informes (Informes.dc.html): 10 tipos por período, gráfica principal animada, anillo por categoría,
 // más vendidos, frases de análisis y exportación a PDF y Excel.
 import { useCallback, useEffect, useState } from 'react'
 import type { Informe, PeriodoInforme, TipoInforme } from '@compartido/tipos'
@@ -10,13 +10,14 @@ import { useSesion } from '@/estado/sesion'
 import { useDrive } from '@/estado/drive'
 import GraficaPrincipal from './GraficaPrincipal'
 import AnilloCategorias from './AnilloCategorias'
+import TablaDetalle from './TablaDetalle'
 
 export default function Informes(): JSX.Element {
   const [periodo, setPeriodo] = useState<PeriodoInforme>('mes')
   const [tipo, setTipo] = useState<TipoInforme>('ventas')
   const [inf, setInf] = useState<Informe | null>(null)
   const [error, setError] = useState('')
-  const [exportando, setExportando] = useState<'' | 'pdf' | 'excel' | 'drive'>('')
+  const [exportando, setExportando] = useState<'' | 'pdf' | 'excel' | 'drive' | 'mes'>('')
   const { puede } = useSesion()
   const drive = useDrive()
   const driveListo = !!drive.estado?.configurado && !!drive.estado.correo
@@ -40,6 +41,21 @@ export default function Informes(): JSX.Element {
     setGuardado(null)
     try {
       const ruta = await pedir(formato === 'pdf' ? zey.informes.pdf(tipo, periodo) : zey.informes.excel(tipo, periodo))
+      if (ruta) setGuardado({ ok: true, texto: `Guardado: ${ruta.split(/[\\/]/).pop()}`, ruta })
+    } catch (e) {
+      setGuardado({ ok: false, texto: mensajeDe(e) })
+    } finally {
+      setExportando('')
+    }
+  }
+
+  // Excel del mes en curso: Ventas, Compras, Inventario y Utilidad en un solo archivo (Zey_AAAA-MM.xlsx).
+  const excelDelMes = async (): Promise<void> => {
+    setExportando('mes')
+    setGuardado(null)
+    try {
+      const hoy = new Date()
+      const ruta = await pedir(zey.informes.excelMes(hoy.getFullYear(), hoy.getMonth() + 1))
       if (ruta) setGuardado({ ok: true, texto: `Guardado: ${ruta.split(/[\\/]/).pop()}`, ruta })
     } catch (e) {
       setGuardado({ ok: false, texto: mensajeDe(e) })
@@ -112,6 +128,8 @@ export default function Informes(): JSX.Element {
                 {inf.variacion && <div style={{ fontSize: 14, fontWeight: 800, color: inf.variacionPositiva ? 'var(--okt)' : 'var(--badt)' }}>{inf.variacion}</div>}
                 {inf.tipo === 'vencimientos' && <div style={{ fontSize: 13, color: 'var(--muted)' }}>unidades que vencen en 3 meses</div>}
                 {inf.tipo === 'sinMovimiento' && <div style={{ fontSize: 13, color: 'var(--muted)' }}>quieto en bodega (al costo)</div>}
+                {inf.tipo === 'bajoMinimo' && <div style={{ fontSize: 13, color: 'var(--muted)' }}>cuesta reponer hasta el mínimo</div>}
+                {inf.tipo === 'iva' && <div style={{ fontSize: 13, color: 'var(--muted)' }}>IVA en ventas menos IVA descontable</div>}
               </div>
             </div>
 
@@ -165,6 +183,11 @@ export default function Informes(): JSX.Element {
                   {exportando === 'drive' ? 'Subiendo…' : guardado?.texto === 'En Drive' ? 'En Drive' : 'Drive'}
                 </button>
               </div>
+              <button type="button" onClick={excelDelMes} disabled={!!exportando}
+                title="Un solo archivo con las hojas Ventas, Compras, Inventario y Utilidad del mes en curso"
+                style={{ height: 44, borderRadius: 14, border: '2px solid #14112B', background: 'transparent', color: '#14112B', fontWeight: 800, fontSize: 14, cursor: 'pointer' }}>
+                {exportando === 'mes' ? 'Armando el Excel…' : 'Excel completo del mes'}
+              </button>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 700, opacity: driveListo && puede('ajustes') ? 1 : 0.6, cursor: 'pointer' }}>
                 <input type="checkbox" checked={!!drive.estado?.informeLunes} disabled={!driveListo || !puede('ajustes')}
                   onChange={async () => { await pedir(zey.drive.opcion('informe_lunes', drive.estado?.informeLunes ? '0' : '1')); await drive.recargar() }}
@@ -182,6 +205,12 @@ export default function Informes(): JSX.Element {
               )}
             </section>
           </aside>
+        </div>
+      )}
+
+      {inf && inf.tablas.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {inf.tablas.map((tb) => <TablaDetalle key={`${tipo}-${periodo}-${tb.titulo}`} tabla={tb} acento={acento} />)}
         </div>
       )}
     </main>

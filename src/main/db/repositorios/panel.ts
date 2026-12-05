@@ -2,6 +2,7 @@
 import type Database from 'better-sqlite3'
 import type { EstanteCategoria, MovimientoReciente, ResumenPanel, TipoMovimiento } from '@compartido/tipos'
 import { nivelCategoria } from '@compartido/reglas/stock'
+import { SE_VENDE } from './inventario'
 
 /** Fecha local → texto UTC como lo guarda SQLite (CURRENT_TIMESTAMP). */
 function aTextoSqlite(d: Date): string {
@@ -10,8 +11,9 @@ function aTextoSqlite(d: Date): string {
 
 export function resumenPanel(db: Database.Database, empresaId: number): ResumenPanel {
   const categorias = db.prepare("SELECT id, nombre, COALESCE(color, '#C9C4E6') AS color FROM categorias WHERE empresa_id = ? ORDER BY id").all(empresaId) as { id: number; nombre: string; color: string }[]
-  const productos = db.prepare(`SELECT id, categoria_id AS categoriaId, nombre, COALESCE(codigo, '') AS codigo, existencias, stock_minimo AS stockMinimo
-    FROM productos WHERE empresa_id = ? AND activo = 1 ORDER BY nombre`).all(empresaId) as (EstanteCategoria['productos'][number] & { categoriaId: number | null })[]
+  // Los estantes muestran lo que se vende (no las esencias, envases ni insumos).
+  const productos = db.prepare(`SELECT p.id, p.categoria_id AS categoriaId, p.nombre, COALESCE(p.codigo, '') AS codigo, p.existencias, p.stock_minimo AS stockMinimo
+    FROM productos p WHERE p.empresa_id = ? AND p.activo = 1 AND ${SE_VENDE} ORDER BY p.nombre`).all(empresaId) as (EstanteCategoria['productos'][number] & { categoriaId: number | null })[]
 
   const estantes: EstanteCategoria[] = categorias
     .map((c) => {
@@ -33,10 +35,10 @@ export function resumenPanel(db: Database.Database, empresaId: number): ResumenP
     FROM movimientos_inventario m
     LEFT JOIN productos p ON p.id = m.producto_id LEFT JOIN esencias e ON e.id = m.esencia_id LEFT JOIN frascos f ON f.id = m.frasco_id
     WHERE m.empresa_id = ? ORDER BY m.id DESC LIMIT 6`).all(empresaId) as { id: number; tipo: TipoMovimiento; cantidad: number; fecha: string; nota: string; producto: string | null; esencia: string | null; frasco: string | null }[]
-  const NOMBRE: Record<TipoMovimiento, string> = { venta: 'Venta', entrada: 'Entrada', salida: 'Salida', ajuste: 'Ajuste', devolucion: 'Devolución' }
+  const NOMBRE: Record<TipoMovimiento, string> = { venta: 'Venta', entrada: 'Entrada', salida: 'Salida', ajuste: 'Ajuste', devolucion: 'Devolución', compra: 'Compra', anulacion_compra: 'Compra anulada', regalo: 'Regalo' }
   const movimientos: MovimientoReciente[] = filas.map((m) => {
     const n = Math.abs(m.cantidad)
-    const que = m.producto ?? (m.esencia ? `ml de ${m.esencia}` : m.frasco ? `frasco ${m.frasco.toLowerCase()}` : 'artículo')
+    const que = m.esencia ? `ml de ${m.esencia}` : m.frasco ? `frasco ${m.frasco.toLowerCase()}` : m.producto ?? 'artículo'
     return { id: m.id, tipo: m.tipo, cantidad: m.cantidad, fecha: m.fecha, descripcion: `${NOMBRE[m.tipo]}: ${n} ${que}` }
   })
 

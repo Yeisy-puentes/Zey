@@ -1,7 +1,9 @@
-// Compras y proveedores: pedido sugerido, órdenes de compra y recepción de mercancía.
+// Proveedores, pedido sugerido y órdenes de compra. Al recibir una orden se crea un borrador de factura:
+// la mercancía entra al inventario cuando se confirma esa factura (repositorios/facturas.ts).
 import type Database from 'better-sqlite3'
 import type { EstadoOrden, OrdenCompra, Proveedor, SugerenciaPedido } from '@compartido/tipos'
 import { cantidadSugerida } from '@compartido/reglas/compras'
+import { guardarBorrador, hoyLocal } from './facturas'
 
 export function listarProveedores(db: Database.Database, empresaId: number): Proveedor[] {
   return db.prepare(`SELECT id, nombre, COALESCE(contacto, '') AS contacto, COALESCE(telefono, '') AS telefono, COALESCE(dias_entrega, 0) AS diasEntrega
@@ -39,7 +41,7 @@ function siguienteCodigo(db: Database.Database, empresaId: number): string {
 
 export function obtenerOrden(db: Database.Database, empresaId: number, id: number): OrdenCompra {
   const o = db.prepare(`SELECT o.id, o.codigo, o.proveedor_id AS proveedorId, p.nombre AS proveedor, COALESCE(p.telefono, '') AS telefono,
-      o.estado, o.total, o.fecha
+      o.estado, o.total, o.fecha, o.factura_id AS facturaId
     FROM ordenes_compra o JOIN proveedores p ON p.id = o.proveedor_id WHERE o.id = ? AND o.empresa_id = ?`).get(id, empresaId) as Omit<OrdenCompra, 'lineas'> | undefined
   if (!o) throw new Error('Esa orden no existe.')
   const lineas = db.prepare(`SELECT d.producto_id AS productoId, COALESCE(p.nombre, 'Producto') AS nombre, d.cantidad, d.costo
@@ -76,7 +78,10 @@ export function crearOrden(db: Database.Database, empresaId: number, proveedorId
 
 const SIGUIENTE: Record<EstadoOrden, EstadoOrden | null> = { 'Pedida': 'En camino', 'En camino': 'Recibida', 'Recibida': null }
 
-/** Avanza la orden: Pedida → En camino → Recibida. Al recibirla, la mercancía entra al inventario. */
+/**
+ * Avanza la orden: Pedida → En camino → Recibida. Al recibirla se crea un borrador de factura con sus productos
+ * (cantidad y costo estimado): ahí se escribe el número, el flete y el IVA, y al confirmar entra la mercancía.
+ */
 export function avanzarOrden(db: Database.Database, empresaId: number, usuarioId: number, id: number): OrdenCompra {
   db.transaction(() => {
     const o = obtenerOrden(db, empresaId, id)
@@ -84,11 +89,15 @@ export function avanzarOrden(db: Database.Database, empresaId: number, usuarioId
     if (!sig) throw new Error('Esta orden ya fue recibida.')
     db.prepare('UPDATE ordenes_compra SET estado = ? WHERE id = ?').run(sig, id)
     if (sig === 'Recibida') {
-      const mov = db.prepare(`INSERT INTO movimientos_inventario (empresa_id, usuario_id, tipo, producto_id, cantidad, nota) VALUES (?, ?, 'entrada', ?, ?, ?)`)
-      for (const l of o.lineas) {
-        if (!l.productoId) continue
-        db.prepare('UPDATE productos SET existencias = existencias + ? WHERE id = ? AND empresa_id = ?').run(l.cantidad, l.productoId, empresaId)
-        mov.run(empresaId, usuarioId, l.productoId, l.cantidad, `Orden ${o.codigo} recibida`)
+      const lineas = o.lineas.filter((l) => l.productoId && l.cantidad > 0)
+        .map((l) => ({ productoId: l.productoId, cantidad: l.cantidad, subtotal: Math.max(1, l.cantidad * l.costo) }))
+      if (lineas.length) {
+        const f = guardarBorrador(db, empresaId, usuarioId, {
+          proveedorId: o.proveedorId, numero: '', fecha: hoyLocal(), flete: 0, otrosCostos: 0, iva: 0, reparto: 'valor',
+          observaciones: `Recibida desde la orden ${o.codigo}`, lineas
+        })
+        db.prepare('UPDATE facturas_compra SET orden_id = ? WHERE id = ?').run(id, f.id)
+        db.prepare('UPDATE ordenes_compra SET factura_id = ? WHERE id = ?').run(f.id, id)
       }
     }
   })()

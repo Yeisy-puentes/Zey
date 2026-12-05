@@ -15,6 +15,7 @@ import Fragancias from './pantallas/Fragancias/Fragancias'
 import Ajustes from './pantallas/Ajustes/Ajustes'
 import Compras from './pantallas/Compras/Compras'
 import Informes from './pantallas/Informes/Informes'
+import { ProveedorProductoRapido } from './estado/productoRapido'
 import Nomina from './pantallas/Nomina/Nomina'
 
 export default function App(): JSX.Element {
@@ -43,13 +44,14 @@ function Puerta(): JSX.Element | null {
   if (!sesion) return <InicioSesion />
 
   const inicial = rutaInicial(sesion.permisos)
-  const protegida = (ruta: string, el: ReactNode): ReactNode => (puedeVer(ruta, sesion.permisos) ? el : <Navigate to={inicial} replace />)
+  const protegida = (ruta: string, el: ReactNode): ReactNode => (puedeVer(ruta, sesion.permisos, sesion.modulos) ? el : <Navigate to={inicial} replace />)
 
   return (
     // La bandeja se reinicia al cambiar de usuario o de empresa.
     <ProveedorBandeja key={`${sesion.usuario.id}-${sesion.empresa.id}`}>
       {/* Una vez por sesión: si quien administra no tiene código de recuperación, se le pide crearlo. */}
       <AvisoCodigoRecuperacion key={sesion.usuario.id} />
+      <ProveedorProductoRapido>
       <HashRouter>
         <Routes>
           <Route element={<Marco />}>
@@ -67,6 +69,7 @@ function Puerta(): JSX.Element | null {
           </Route>
         </Routes>
       </HashRouter>
+      </ProveedorProductoRapido>
     </ProveedorBandeja>
   )
 }

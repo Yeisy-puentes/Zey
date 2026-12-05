@@ -8,6 +8,7 @@ import { mensajeDe, pedir, zey } from '@/api'
 import { useDrive } from '@/estado/drive'
 import { cascada } from '@/utilidades'
 import Dialogo from '@/componentes/comunes/Dialogo'
+import Lista from '@/componentes/comunes/Lista'
 
 const SELECT = { height: 48, borderRadius: 14, border: '1px solid rgba(var(--ov),.16)', background: 'var(--card2)', color: 'var(--text)', padding: '0 12px', fontSize: 14 }
 
@@ -136,25 +137,38 @@ export default function CopiasDrive(): JSX.Element {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12 }}>
         <label className="etiqueta-campo">Frecuencia de copia
-          <select value={estado.frecuencia} onChange={(e) => opcion('drive_frecuencia', e.target.value)} style={SELECT}>
+          <Lista value={estado.frecuencia} onChange={(e) => opcion('drive_frecuencia', e.target.value)} style={SELECT}>
             {FRECUENCIAS.map((f) => <option key={f.valor} value={f.valor}>{f.nombre}</option>)}
-          </select>
+          </Lista>
         </label>
         <label className="etiqueta-campo">Qué se sube
-          <select value={estado.contenido} onChange={(e) => opcion('drive_contenido', e.target.value)} style={SELECT}>
+          <Lista value={estado.contenido} onChange={(e) => opcion('drive_contenido', e.target.value)} style={SELECT}>
             {CONTENIDOS.map((f) => <option key={f.valor} value={f.valor}>{f.nombre}</option>)}
-          </select>
+          </Lista>
         </label>
         <label className="etiqueta-campo">Guardar copias de
-          <select value={estado.retencion} onChange={(e) => opcion('drive_retencion', e.target.value)} style={SELECT}>
+          <Lista value={estado.retencion} onChange={(e) => opcion('drive_retencion', e.target.value)} style={SELECT}>
             {RETENCIONES.map((f) => <option key={f.valor} value={f.valor}>{f.nombre}</option>)}
-          </select>
+          </Lista>
         </label>
       </div>
       <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
         <input type="checkbox" checked={estado.informeLunes} onChange={() => opcion('informe_lunes', estado.informeLunes ? '0' : '1')} style={{ width: 20, height: 20, accentColor: '#2EE6A8' }} />
         Enviar el informe de ventas de la semana a Drive cada lunes
       </label>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, background: 'rgba(var(--ov),.05)' }}>
+        <p style={{ flex: '1 1 300px', margin: 0, fontSize: 14 }}>
+          <strong>Excel del mes.</strong> {estado.contenido === 'base'
+            ? 'Está apagado porque elegiste subir solo la base de datos.'
+            : <>Cada día Zey actualiza <strong>Zey_AAAA-MM.xlsx</strong> (Ventas, Compras, Inventario y Utilidad) en {estado.carpeta} / Año / Mes. Es un solo archivo por mes: se reemplaza, nunca se duplica.</>}
+        </p>
+        {estado.contenido !== 'base' && (
+          <button type="button" className="boton boton-borde" disabled={estado.enCurso}
+            onClick={async () => { setAviso(null); try { await pedir(zey.drive.excelMes()); setAviso({ ok: true, texto: 'Excel del mes actualizado en Drive.' }) } catch (e) { setAviso({ ok: false, texto: mensajeDe(e) }) } await recargar() }}>
+            Actualizar ahora
+          </button>
+        )}
+      </div>
       {aviso && <div role={aviso.ok ? 'status' : 'alert'} style={{ fontSize: 14, fontWeight: 700, color: aviso.ok ? 'var(--okt)' : 'var(--badt)' }}>{aviso.texto}</div>}
 
       <h3 style={{ margin: '4px 0 0', fontSize: 16, fontWeight: 800 }}>Copias recientes</h3>

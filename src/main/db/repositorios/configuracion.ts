@@ -5,7 +5,8 @@ import type Database from 'better-sqlite3'
 export const CLAVES_PERMITIDAS = [
   'tema', 'costo_ml_alcohol', 'impresora',
   'drive_frecuencia', 'drive_contenido', 'drive_retencion', 'informe_lunes',
-  'nomina_salud_pct', 'nomina_pension_pct', 'nomina_auxilio', 'nomina_tope_auxilio'
+  'nomina_salud_pct', 'nomina_pension_pct', 'nomina_auxilio', 'nomina_tope_auxilio',
+  'iva_compras_no_descontable', 'iva_ventas'
 ] as const
 export type ClaveConfiguracion = (typeof CLAVES_PERMITIDAS)[number]
 
@@ -16,6 +17,7 @@ export function leerConfiguracion(db: Database.Database, empresaId: number, clav
 
 export function guardarConfiguracion(db: Database.Database, empresaId: number, clave: string, valor: string): void {
   if (!(CLAVES_PERMITIDAS as readonly string[]).includes(clave)) throw new Error(`No se puede cambiar "${clave}".`)
+  if (clave === 'iva_ventas' && !/^\d{1,2}(\.\d{1,2})?$/.test(valor)) throw new Error('El IVA de las ventas debe ser un porcentaje entre 0 y 99.')
   guardarConfiguracionInterna(db, empresaId, clave, valor)
 }
 

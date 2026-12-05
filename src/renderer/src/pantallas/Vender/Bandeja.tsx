@@ -1,10 +1,11 @@
 // Bandeja de venta: líneas con + y −, total, medio de pago y botón Cobrar.
 import { useState } from 'react'
-import type { ConfiguracionFragancias, LineaCobro, MedioPago, Producto, ResultadoCobro } from '@compartido/tipos'
+import type { ConfiguracionFragancias, MedioPago, Producto, ResultadoCobro } from '@compartido/tipos'
 import { formatoPesos } from '@compartido/reglas/dinero'
 import { mensajeDe, pedir, zey } from '@/api'
 import { useBandeja } from '@/estado/bandeja'
 import estilos from './Vender.module.css'
+import Lista from '@/componentes/comunes/Lista'
 
 const MEDIOS: MedioPago[] = ['Efectivo', 'Tarjeta', 'Nequi']
 
@@ -20,8 +21,8 @@ export default function Bandeja({ productos, fragancias, onCobrado }: Props): JS
   const [cobrando, setCobrando] = useState(false)
 
   const lineas = productos.filter((p) => (b.productos[p.id] ?? 0) > 0).map((p) => ({ p, cantidad: b.productos[p.id] }))
-  const unidades = lineas.reduce((a, l) => a + l.cantidad, 0) + b.fragancias.reduce((a, f) => a + f.cantidad, 0)
-  const total = lineas.reduce((a, l) => a + l.cantidad * l.p.precio, 0) + b.fragancias.reduce((a, f) => a + f.cantidad * f.precio, 0)
+  const unidades = lineas.reduce((a, l) => a + l.cantidad, 0) + b.fragancias.reduce((a, f) => a + f.cantidad, 0) + b.combos.reduce((a, c) => a + c.cantidad, 0)
+  const total = lineas.reduce((a, l) => a + l.cantidad * l.p.precio, 0) + b.fragancias.reduce((a, f) => a + f.cantidad * f.precio, 0) + b.combos.reduce((a, c) => a + c.cantidad * c.precio, 0)
   const vacia = unidades === 0
 
   /** ¿Se puede sumar una unidad más de esta fragancia? Revisa esencia y frascos contando lo ya reservado. */
@@ -36,12 +37,8 @@ export default function Bandeja({ productos, fragancias, onCobrado }: Props): JS
     if (vacia || cobrando) return
     setCobrando(true)
     setError('')
-    const enviar: LineaCobro[] = [
-      ...lineas.map((l): LineaCobro => ({ tipo: 'producto', productoId: l.p.id, cantidad: l.cantidad })),
-      ...b.fragancias.map((f): LineaCobro => ({ tipo: 'fragancia', esenciaId: f.esenciaId, porcentajeId: f.porcentajeId, tamanoId: f.tamanoId, frascoId: f.frascoId, cantidad: f.cantidad }))
-    ]
     try {
-      onCobrado(await pedir(zey.ventas.cobrar({ medioPago: b.medioPago, lineas: enviar })))
+      onCobrado(await pedir(zey.ventas.cobrar({ medioPago: b.medioPago, lineas: b.lineasCobro })))
     } catch (e) {
       setError(mensajeDe(e))
     } finally {
@@ -55,9 +52,9 @@ export default function Bandeja({ productos, fragancias, onCobrado }: Props): JS
         <h2 className="grotesca" style={{ margin: 0, fontSize: 26 }}>Bandeja</h2>
         <label>
           <span className="solo-lector">Cliente</span>
-          <select style={{ height: 40, borderRadius: 999, border: '1px solid rgba(var(--ov),.16)', background: 'rgba(var(--ov),.07)', color: 'var(--text)', padding: '0 12px', fontSize: 14 }}>
+          <Lista value="Cliente general" style={{ height: 40, borderRadius: 999, border: '1px solid rgba(var(--ov),.16)', background: 'rgba(var(--ov),.07)', color: 'var(--text)', padding: '0 12px', fontSize: 14 }}>
             <option>Cliente general</option>
-          </select>
+          </Lista>
         </label>
       </div>
 
@@ -77,6 +74,10 @@ export default function Bandeja({ productos, fragancias, onCobrado }: Props): JS
           <Linea key={f.clave} nombre={f.nombre} detalle={`${f.detalle} · ${formatoPesos(f.precio)}`} color={f.color} cantidad={f.cantidad}
             subtotal={f.cantidad * f.precio} puedeSumar={alcanzaOtra(f.esenciaId, f.frascoId, f.mlPorUnidad)}
             onCambiar={(n) => b.ponerFragancia(f.clave, n)} />
+        ))}
+        {b.combos.map((c) => (
+          <Linea key={c.clave} nombre={c.nombre} detalle={`${c.detalle} · ${c.precio ? formatoPesos(c.precio) : 'regalo'}`} color={c.color} cantidad={c.cantidad}
+            subtotal={c.cantidad * c.precio} puedeSumar onCambiar={(n) => b.ponerCombo(c.clave, n)} />
         ))}
       </ul>
 

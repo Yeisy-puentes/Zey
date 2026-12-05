@@ -5,6 +5,7 @@ import { mensajeDe, pedir, zey } from '@/api'
 import { useSesion } from '@/estado/sesion'
 import { TEMAS, useTema } from '@/estado/tema'
 import LayoutInicio from './LayoutInicio'
+import Lista from '@/componentes/comunes/Lista'
 
 const PASOS = ['Tu empresa', 'Categorías', 'Tu usuario', 'Tema']
 const COLORES = ['#F15BB5', '#FF6B6B', '#FFB627', '#9B5DE5', '#4CC9F0', '#2EE6A8']
@@ -103,9 +104,9 @@ export default function Asistente(): JSX.Element {
               <input value={empresa} onChange={(e) => setEmpresa(e.target.value)} placeholder="Ej. Perfumería Aroma" style={CAMPO} autoFocus />
             </label>
             <label className="etiqueta-campo">Tipo de negocio
-              <select value={tipo} onChange={(e) => setTipo(e.target.value)} style={CAMPO}>
+              <Lista value={tipo} onChange={(e) => setTipo(e.target.value)} style={CAMPO}>
                 {TIPOS.map((t) => <option key={t}>{t}</option>)}
-              </select>
+              </Lista>
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 12, borderRadius: 18, background: 'rgba(var(--ov),.05)' }}>
               <div style={{ width: 64, height: 64, borderRadius: 18, border: '2px dashed rgba(var(--ov),.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: logo ? '#FFFFFF' : 'var(--card)', flex: 'none' }}>

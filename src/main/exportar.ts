@@ -4,8 +4,10 @@ import { app, BrowserWindow, dialog, shell } from 'electron'
 import { writeFileSync } from 'fs'
 import { join } from 'path'
 import ExcelJS from 'exceljs'
-import type { DatosEmpresa, Informe, Nomina, OrdenCompra } from '@compartido/tipos'
+import type { DatosEmpresa, FormatoColumna, Informe, Nomina, OrdenCompra, TablaInforme } from '@compartido/tipos'
 import { formatoPesos } from '@compartido/reglas/dinero'
+import { nombreExcelMes } from '@compartido/reglas/copias'
+import { agregarHojaTabla, libroMes } from './excel'
 
 /** Rutas guardadas en esta sesión: solo esas se pueden "mostrar en la carpeta". */
 const guardados = new Set<string>()
@@ -83,6 +85,24 @@ function barrasSvg(inf: Informe, acento: string): string {
   return `<svg width="${ancho}" height="${alto + 20}" viewBox="0 0 ${ancho} ${alto + 20}">${barras}</svg>`
 }
 
+function celdaPdf(v: string | number | null | undefined, f: FormatoColumna): string {
+  if (v === null || v === undefined || v === '') return ''
+  if (typeof v === 'string') return escapar(v)
+  if (f === 'pesos') return formatoPesos(v)
+  if (f === 'porcentaje') return `${v.toLocaleString('es-CO', { maximumFractionDigits: 1 })} %`
+  return v.toLocaleString('es-CO')
+}
+
+function tablaPdf(t: TablaInforme): string {
+  const cls = (f: FormatoColumna): string => (f === 'texto' ? '' : ' class="num"')
+  const cab = t.columnas.map((c) => `<th${cls(c.formato)}>${escapar(c.nombre)}</th>`).join('')
+  const filas = t.filas.map((f) => `<tr>${t.columnas.map((c, j) => `<td${cls(c.formato)}>${celdaPdf(f[j], c.formato)}</td>`).join('')}</tr>`).join('')
+  const total = t.total ? `<tfoot><tr class="total">${t.columnas.map((c, j) => `<td${cls(c.formato)}>${celdaPdf(t.total?.[j], c.formato)}</td>`).join('')}</tr></tfoot>` : ''
+  return `<h3 style="margin-top:22px">${escapar(t.titulo)}</h3>
+    ${t.filas.length ? `<table><thead><tr>${cab}</tr></thead><tbody>${filas}</tbody>${total}</table>` : '<p class="muted">No hay datos en este período.</p>'}
+    ${t.nota ? `<p class="muted">${escapar(t.nota)}</p>` : ''}`
+}
+
 export async function informeAPdf(ventana: BrowserWindow | null, inf: Informe, empresa: DatosEmpresa, acento: string): Promise<string | null> {
   const ruta = await pedirRuta(ventana, `Informe ${inf.titulo} ${inf.rango}`, 'pdf')
   if (!ruta) return null
@@ -96,6 +116,7 @@ export async function informeAPdf(ventana: BrowserWindow | null, inf: Informe, e
     <table><thead><tr><th>Detalle</th><th class="num">Valor</th>${inf.comparable ? '<th class="num">Período anterior</th>' : ''}</tr></thead><tbody>${filas}</tbody>
       <tfoot><tr class="total"><td>Total</td><td class="num">${valor(inf.serie.reduce((a, p) => a + p.valor, 0), inf.unidad)}</td>${inf.comparable ? `<td class="num">${valor(inf.serie.reduce((a, p) => a + (p.anterior ?? 0), 0), inf.unidad)}</td>` : ''}</tr></tfoot></table>
     ${cats ? `<h3 style="margin-top:22px">Ventas por categoría</h3><table><thead><tr><th>Categoría</th><th class="num">Ventas</th><th class="num">Participación</th></tr></thead><tbody>${cats}</tbody></table>` : ''}
+    ${inf.tablas.map(tablaPdf).join('')}
     <h3 style="margin-top:22px">Análisis</h3><ul>${inf.frases.map((f) => `<li>${escapar(f.texto)}</li>`).join('')}</ul>
     <div class="pie">Generado con Zey el ${new Date().toLocaleString('es-CO')}</div>
   </body></html>`
@@ -137,6 +158,7 @@ export function agregarHojasInforme(libro: ExcelJS.Workbook, inf: Informe, empre
     for (const m of inf.masVendidos) h3.addRow([m.nombre, m.cantidad])
     h3.getColumn(1).width = 36
   }
+  if (conExtras) for (const t of inf.tablas) agregarHojaTabla(libro, t)
 }
 
 export function libroInforme(inf: Informe, empresa: DatosEmpresa): ExcelJS.Workbook {
@@ -159,12 +181,13 @@ export async function informeExcelDatos(inf: Informe, empresa: DatosEmpresa): Pr
   return Buffer.from(await libroInforme(inf, empresa).xlsx.writeBuffer())
 }
 
-/** Resumen para las copias: ventas del mes e inventario valorizado en un solo libro. */
-export async function resumenExcelDatos(informes: Informe[], empresa: DatosEmpresa): Promise<Buffer> {
-  const libro = new ExcelJS.Workbook()
-  libro.creator = 'Zey'
-  for (const inf of informes) agregarHojasInforme(libro, inf, empresa, false)
-  return Buffer.from(await libro.xlsx.writeBuffer())
+/** Excel del mes (Zey_AAAA-MM.xlsx) guardado donde la persona elija. */
+export async function excelMesAArchivo(ventana: BrowserWindow | null, tablas: TablaInforme[], empresa: DatosEmpresa, ano: number, mes: number): Promise<string | null> {
+  const ruta = await pedirRuta(ventana, nombreExcelMes(ano, mes).replace(/\.xlsx$/, ''), 'xlsx')
+  if (!ruta) return null
+  await libroMes(tablas, empresa, ano, mes).xlsx.writeFile(ruta)
+  guardados.add(ruta)
+  return ruta
 }
 
 function htmlOrden(o: OrdenCompra, empresa: DatosEmpresa): string {

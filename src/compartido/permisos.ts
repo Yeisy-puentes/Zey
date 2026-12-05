@@ -23,21 +23,26 @@ export function esPermiso(p: string): p is Permiso {
   return (PERMISOS as readonly string[]).includes(p)
 }
 
-/** Secciones del menú, en orden, con el permiso que las muestra (null = todos). */
-export const SECCIONES: { ruta: string; nombre: string; permiso: Permiso | null }[] = [
+export type Modulos = { fragancias: boolean }
+
+/** Secciones del menú, en orden, con el permiso que las muestra (null = todos) y el módulo opcional que necesitan. */
+export const SECCIONES: { ruta: string; nombre: string; permiso: Permiso | null; modulo?: keyof Modulos }[] = [
   { ruta: '/panel', nombre: 'Panel', permiso: null },
   { ruta: '/productos', nombre: 'Productos', permiso: 'ver_productos' },
   { ruta: '/vender', nombre: 'Vender', permiso: 'vender' },
-  { ruta: '/fragancias', nombre: 'Fragancias', permiso: 'editar_productos' },
+  { ruta: '/fragancias', nombre: 'Fragancias', permiso: 'editar_productos', modulo: 'fragancias' },
   { ruta: '/compras', nombre: 'Compras', permiso: 'compras' },
   { ruta: '/informes', nombre: 'Informes', permiso: 'informes' },
   { ruta: '/nomina', nombre: 'Nómina', permiso: 'nomina' },
   { ruta: '/ajustes', nombre: 'Ajustes', permiso: 'ajustes' }
 ]
 
-export function puedeVer(ruta: string, permisos: readonly string[]): boolean {
+/** Sin `modulos`, se asume todo encendido. */
+export function puedeVer(ruta: string, permisos: readonly string[], modulos?: Modulos): boolean {
   const s = SECCIONES.find((x) => x.ruta === ruta)
-  return !!s && (s.permiso === null || permisos.includes(s.permiso))
+  if (!s) return false
+  if (s.modulo && modulos && !modulos[s.modulo]) return false
+  return s.permiso === null || permisos.includes(s.permiso)
 }
 
 /** Sección con la que abre la app: Vender si se puede; si no, la primera permitida. */

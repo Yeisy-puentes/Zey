@@ -3,7 +3,9 @@
 
 export type FormaFrasco = 'clasico' | 'atomizador' | 'facetado' | 'lujo' | 'redondo'
 export type MedioPago = 'Efectivo' | 'Tarjeta' | 'Nequi'
-export type TipoMovimiento = 'venta' | 'entrada' | 'salida' | 'ajuste' | 'devolucion'
+export type TipoMovimiento = 'venta' | 'entrada' | 'salida' | 'ajuste' | 'devolucion' | 'compra' | 'anulacion_compra' | 'regalo'
+/** Movimientos que se registran a mano desde Productos. */
+export type TipoMovimientoManual = 'entrada' | 'salida' | 'ajuste' | 'devolucion'
 export type NombreTema = 'morado' | 'electrico' | 'oceano' | 'energia' | 'claro'
 
 export interface Empresa {
@@ -15,6 +17,37 @@ export interface Categoria {
   id: number
   nombre: string
   color: string
+  /** Margen de ganancia (%) de la categoría; null = usa el margen general. */
+  margen?: number | null
+}
+
+/** Tipo de producto configurable por empresa (Productos terminados, Esencias, Envases…). */
+export interface TipoProducto {
+  id: number
+  nombre: string
+  /** Clave del sistema ('terminado', 'esencia', 'envase', 'insumo') o null si lo creó la empresa. */
+  clave: string | null
+  unidadId: number | null
+  /** true = se vende directo y llena los estantes del Panel. */
+  seVende: boolean
+  activo: boolean
+  /** Productos activos de este tipo. */
+  productos: number
+}
+
+/** Unidad de medida configurable por empresa. */
+export interface Unidad {
+  id: number
+  nombre: string
+  abreviatura: string
+  clave: string | null
+  activo: boolean
+  productos: number
+}
+
+export interface Margenes {
+  general: number
+  categorias: { id: number; nombre: string; color: string; margen: number | null }[]
 }
 
 export interface Producto {
@@ -33,6 +66,20 @@ export interface Producto {
   /** Mes de vencimiento en formato AAAA-MM, o vacío si no vence. */
   vence: string
   proveedorId: number | null
+  tipoId: number | null
+  tipo: string
+  tipoClave: string | null
+  seVende: boolean
+  unidadId: number | null
+  /** Abreviatura de la unidad (und, ml…). */
+  unidad: string
+  /** Margen propio del producto; null = usa el de su categoría o el general. */
+  margen: number | null
+  /** Margen que se aplica de verdad (propio, de la categoría o general). */
+  margenEfectivo: number
+  /** Si el producto respalda una esencia o un frasco de Fragancias. */
+  esenciaId: number | null
+  frascoId: number | null
 }
 
 /** Datos para crear (sin id) o editar (con id) un producto. */
@@ -49,6 +96,10 @@ export interface DatosProducto {
   lote: string
   vence: string
   proveedorId: number | null
+  /** Sin tipo ni unidad: producto terminado, por unidad. */
+  tipoId?: number | null
+  unidadId?: number | null
+  margen?: number | null
 }
 
 export interface Movimiento {
@@ -58,11 +109,15 @@ export interface Movimiento {
   nota: string
   usuario: string
   fecha: string
+  /** Costo unitario en el momento del movimiento (null en movimientos antiguos). */
+  costoUnitario: number | null
+  /** Existencia que quedó después de este movimiento. */
+  saldo: number
 }
 
 export interface DatosMovimiento {
   productoId: number
-  tipo: Exclude<TipoMovimiento, 'venta'>
+  tipo: TipoMovimientoManual
   /** En entrada, salida y devolución: unidades. En ajuste: la existencia real contada. */
   cantidad: number
   nota?: string
@@ -111,6 +166,7 @@ export interface ConfiguracionFragancias {
 export type LineaCobro =
   | { tipo: 'producto'; productoId: number; cantidad: number }
   | { tipo: 'fragancia'; esenciaId: number; porcentajeId: number; tamanoId: number; frascoId: number; cantidad: number }
+  | { tipo: 'combo'; promocionId: number; cantidad: number; fragancias: EleccionFragancia[] }
 
 export interface DatosCobro {
   medioPago: MedioPago
@@ -136,6 +192,8 @@ export interface Sesion {
   permisos: string[]
   /** Empresas a las que esta persona puede entrar (para el selector del encabezado). */
   empresas: { id: number; nombre: string }[]
+  /** Módulos opcionales encendidos en esta empresa. */
+  modulos: { fragancias: boolean }
 }
 
 export interface EstadoInicio {
@@ -201,12 +259,53 @@ export interface DatosUsuario {
 
 export type TipoPromocion = 'Promoción' | 'Regalo' | 'Combo'
 
+export interface ItemCombo {
+  id?: number
+  tipo: 'producto' | 'fragancia'
+  /** 'producto' */
+  productoId?: number | null
+  producto?: string
+  unidad?: string
+  /** Costo actual del producto (para estimar el costo del combo). */
+  costo?: number
+  cantidad: number
+  /** 'fragancia': tamaño fijo opcional, en ml (si no, se elige al vender). */
+  tamanoMl?: number | null
+  /** 'fragancia': cómo se muestra, ej. "Perfume 50 ml". */
+  nombre?: string
+}
+
 export interface Promocion {
   id: number
   tipo: TipoPromocion
   nombre: string
+  /** Descripción libre (en promociones antiguas era lo único que había). */
   incluye: string
   precio: number
+  items: ItemCombo[]
+  /** Promoción antigua solo con texto: hay que agregarle sus productos para poder venderla. */
+  porRearmar: boolean
+}
+
+export type DatosPromocion = Omit<Promocion, 'id' | 'porRearmar'> & { id?: number }
+
+/** Lo que se elige al vender cada "fragancia a preparar" de un combo. */
+export interface EleccionFragancia {
+  itemId: number
+  esenciaId: number
+  frascoId: number
+  tamanoId: number
+  /** Se da el porcentaje o directamente los ml de esencia. */
+  porcentajeId?: number | null
+  ml?: number | null
+}
+
+export interface CotizacionCombo {
+  precio: number
+  costo: number
+  utilidad: number
+  /** Qué se va a descontar, con nombre y unidad. */
+  descuentos: { producto: string; cantidad: number; unidad: string; costo: number }[]
 }
 
 export interface EstanteCategoria {
@@ -266,9 +365,101 @@ export interface OrdenCompra {
   total: number
   fecha: string
   lineas: { productoId: number; nombre: string; cantidad: number; costo: number }[]
+  /** Borrador de factura creado al recibir la orden. */
+  facturaId: number | null
 }
 
-export type TipoInforme = 'ventas' | 'inventario' | 'masVendidos' | 'sinMovimiento' | 'vencimientos' | 'compras' | 'utilidad' | 'porUsuario'
+export type EstadoFactura = 'borrador' | 'confirmada' | 'anulada'
+
+export interface LineaFactura {
+  productoId: number
+  producto: string
+  unidad: string
+  cantidad: number
+  /** cantidad × precio unitario, en pesos */
+  subtotal: number
+  parteCostos: number
+  parteIva: number
+  /** Costo real por unidad (o por ml). */
+  costoUnitario: number
+  /** Al confirmar: cómo estaban el stock y el costo, y cómo quedó el costo. */
+  stockAnterior: number | null
+  costoAnterior: number | null
+  costoNuevo: number | null
+}
+
+export interface FacturaCompra {
+  id: number
+  proveedorId: number
+  proveedor: string
+  numero: string
+  /** AAAA-MM-DD */
+  fecha: string
+  flete: number
+  otrosCostos: number
+  iva: number
+  reparto: 'valor' | 'cantidad'
+  ivaNoDescontable: boolean
+  observaciones: string
+  estado: EstadoFactura
+  subtotal: number
+  total: number
+  ordenId: number | null
+  creadaPor: string
+  confirmadaPor: string
+  confirmadaEn: string | null
+  anuladaPor: string
+  anuladaEn: string | null
+  motivoAnulacion: string
+  lineas: LineaFactura[]
+}
+
+export interface ResumenFactura {
+  id: number
+  proveedorId: number
+  proveedor: string
+  numero: string
+  fecha: string
+  estado: EstadoFactura
+  total: number
+  iva: number
+  lineas: number
+}
+
+/** Lo que manda la pantalla para guardar un borrador. */
+export interface DatosFactura {
+  id?: number
+  proveedorId: number
+  numero: string
+  fecha: string
+  flete: number
+  otrosCostos: number
+  iva: number
+  reparto: 'valor' | 'cantidad'
+  observaciones: string
+  lineas: { productoId: number; cantidad: number; subtotal: number }[]
+}
+
+/** Antes de confirmar: cómo quedará cada producto y qué precio se sugiere. */
+export interface VistaPreviaFactura {
+  ivaNoDescontable: boolean
+  lineas: {
+    productoId: number
+    producto: string
+    unidad: string
+    seVende: boolean
+    cantidad: number
+    costoUnitario: number
+    stockActual: number
+    costoActual: number
+    costoNuevo: number
+    margen: number
+    precioActual: number
+    precioSugerido: number
+  }[]
+}
+
+export type TipoInforme = 'ventas' | 'inventario' | 'masVendidos' | 'sinMovimiento' | 'vencimientos' | 'compras' | 'utilidad' | 'porUsuario' | 'bajoMinimo' | 'iva'
 export type PeriodoInforme = 'hoy' | 'semana' | 'mes' | 'ano'
 
 export interface PuntoInforme {
@@ -299,6 +490,20 @@ export interface Informe {
   categorias: { nombre: string; color: string; valor: number; porcentaje: number }[]
   masVendidos: { nombre: string; cantidad: number }[]
   frases: { marca: string; texto: string; color: string }[]
+  /** Tablas de detalle debajo de la gráfica (y en el PDF y el Excel). */
+  tablas: TablaInforme[]
+}
+
+export type FormatoColumna = 'texto' | 'pesos' | 'numero' | 'porcentaje'
+
+export interface TablaInforme {
+  titulo: string
+  columnas: { nombre: string; formato: FormatoColumna }[]
+  filas: (string | number)[][]
+  /** Fila de totales (null = celda vacía). */
+  total?: (string | number | null)[]
+  /** Aviso bajo la tabla, por ejemplo "Se muestran las 100 más recientes". */
+  nota?: string
 }
 
 // ── Etapa 4: copias en Drive y actualizaciones ──
